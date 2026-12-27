@@ -47,3 +47,5 @@ function App(){
  <input ref={input} hidden type="file" onChange={e=>{const f=e.target.files?.[0];if(f){const body=new FormData();body.set('file',f);void mutate('',body);e.target.value=''}}}/>
  <button disabled={busy} className="primary" onClick={()=>input.current?.click()}><Upload/>{busy?'Обробка…':'Додати файл'}</button></div>
  {error&&<p role="alert">{error}</p>}
+ <nav><button className={!history?'on':''} onClick={()=>tab(false)}><Inbox/>Черга · {data.jobs.filter(active).length}</button><button className={history?'on':''} onClick={()=>tab(true)}><History/>Історія</button>
+ <button aria-label="Оновити" onClick={()=>{warn('');void refresh()}}><RefreshCw/></button></nav>
