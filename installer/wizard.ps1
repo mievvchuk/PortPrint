@@ -132,7 +132,7 @@ if ($Work) {
 function Start-Worker {
     $state = [hashtable]::Synchronized(@{
         Token = $tokenBox.Text.Trim()
-        Users = $idBox.Text -replace '\s',''
+        Users = ($idBox.Text -replace '\s','')
         Printer = $printers.SelectedItem
         Message = 'Підготовка…'
     })
