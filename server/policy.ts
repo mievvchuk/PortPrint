@@ -21,3 +21,6 @@ export function change(state:State,action:string):State|null{
  if(['pending','queued'].includes(state)&&action==='cancel')return 'cancelled'
  return null
 }
+export function pageIndex(s:string,max:number){
+ return /^[1-9]\d?$/.test(s)&&Number(s)<=max?Number(s):0
+}
