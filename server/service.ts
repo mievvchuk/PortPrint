@@ -43,3 +43,12 @@ export function service(root:string,key:string,send=dispatch){
  catch{update(job.id,'unknown')}
  finally{busy=false;setImmediate(pump)}
  }
+ function prune(){
+ for(const j of list()){
+ if(Date.now()-j.created<86400000||['queued','sending'].includes(j.state))continue
+ if(j.state==='pending')update(j.id,'cancelled')
+ rmSync(folder(j.id),{recursive:true,force:true})
+ }
+ }
+ const timer=setInterval(prune,3600000)
+ timer.unref()
