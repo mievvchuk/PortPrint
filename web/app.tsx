@@ -35,3 +35,5 @@ function App(){
  if(!data)return <form onSubmit={e=>{e.preventDefault();warn('');sessionStorage.setItem('key',String(new FormData(e.currentTarget).get('key')).trim());void refresh()}}>
  <Printer size={38}/><h1>PortPrint</h1><p>Введіть ключ з інсталятора на цьому ПК.</p>
  <input type="password" required name="key" placeholder="Ключ доступу"/><button className="primary">Відкрити панель</button><p role="alert">{error}</p></form>
+ const jobs=data.jobs.filter(j=>active(j)!==history&&j.name.toLowerCase().includes(query.toLowerCase()))
+ const job=jobs.find(j=>j.id===id)||jobs[0]
