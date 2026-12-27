@@ -66,3 +66,18 @@ func history(id string)(History,error){
  var h History
  b,e:=request("GET",local,id,"",nil);if e==nil{e=json.Unmarshal(b,&h)};return h,e
 }
+var action=regexp.MustCompile("^(print|cancel|page)/([a-f0-9-]{36})(/[1-9][0-9]?)?$")
+func click(id,data string)error{
+ m:=action.FindStringSubmatch(data)
+ if m==nil{return fmt.Errorf("action")}
+ if m[1]=="page"{
+ h,e:=history(id);if e!=nil{return e}
+ n,_:=strconv.Atoi(strings.TrimPrefix(m[3],"/"))
+ for _,j:=range h.Jobs{if j.ID==m[2]&&j.State=="pending"&&n>0&&n<=j.Pages{return preview(id,j,n)}}
+ return fmt.Errorf("page")
+ }
+ if m[3]!=""{return fmt.Errorf("suffix")}
+ _,e:=request("POST",local+"/"+m[2]+"/"+m[1],id,"",nil)
+ if e==nil{if m[1]=="print"{say(id,"У черзі. Перевірити стан — /status")}else{say(id,"Скасовано")}}
+ return e
+}
