@@ -22,3 +22,4 @@ $doc.add_PrintPage({
     $script:pageNumber++
     $eventArgs.HasMorePages = $script:pageNumber -le $Pages
 })
+try { $doc.Print() } finally { $doc.Dispose() }
