@@ -35,3 +35,11 @@ $script = Join-Path $PSScriptRoot 'scripts\run.ps1'
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $script + '"') -WorkingDirectory $PSScriptRoot
 $options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 10 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+if ($AtLogon) {
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $auth = @{User=$user}
+} else {
+    $trigger = New-ScheduledTaskTrigger -AtStartup
+    $password = Read-Host "Windows password for $user (not PIN), used by Task Scheduler" -AsSecureString
+    $auth = @{User=$user;Password=[Net.NetworkCredential]::new('', $password).Password}
+}
