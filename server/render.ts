@@ -32,3 +32,16 @@ async function pdf(data:Buffer,dir:string){
  for(let i=1;i<=count(doc.numPages);i++)await renderPage(await doc.getPage(i),dir,i)
  }finally{await task.destroy()}
 }
+async function renderPage(page:import('pdfjs-dist').PDFPageProxy,dir:string,i:number){
+ const v=page.getViewport({scale:1})
+ const {scale,x,y}=fit(v.width,v.height)
+ const viewport=page.getViewport({scale,offsetX:x,offsetY:y})
+ const canvas=sheet()
+ const ctx=canvas.getContext('2d')
+ ctx.beginPath()
+ ctx.rect(x,y,width-2*x,height-2*y)
+ ctx.clip()
+ await page.render({canvas:null,canvasContext:ctx as unknown as CanvasRenderingContext2D,viewport}).promise
+ save(canvas,dir,i)
+ page.cleanup()
+}
