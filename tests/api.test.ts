@@ -73,3 +73,8 @@ test('uncertain',async()=>{
  const j=(await(await fetch(url,{headers})).json()).jobs[0]
  assert.equal(j.state,'unknown');assert.equal((await post('/'+other+'/print')).status,409)
 })
+test('cancel',async()=>{
+ const j=await(await upload('a.pdf',await document(1))).json()
+ assert.equal((await post('/'+j.id+'/cancel')).status,200)
+ assert.ok(!existsSync(join(root,j.id)))
+})
