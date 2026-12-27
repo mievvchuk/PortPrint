@@ -1,0 +1,18 @@
+import {test,before,after} from 'node:test'
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {mkdtempSync,rmSync,existsSync} from 'node:fs'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+import {PDFDocument,rgb} from 'pdf-lib'
+import sharp from 'sharp'
+import {service} from '../server/service.ts'
+import {setTimeout as pause} from 'node:timers/promises'
+import {DatabaseSync} from 'node:sqlite'
+const root=mkdtempSync(join(tmpdir(),'portprint-')),key=crypto.randomUUID()
+let calls=0
+const api=service(root,key,async()=>{calls++;await pause(100);if(calls===2)throw Error()})
+const server=api.app.listen(0,'127.0.0.1')
+let url:string,id:string,other:string
+before(async()=>{if(!server.listening)await once(server,'listening');url='http://127.0.0.1:'+(server.address() as any).port+'/api/jobs'})
+after(()=>{server.close();api.close();rmSync(root,{recursive:true,force:true})})
