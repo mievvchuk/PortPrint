@@ -54,7 +54,7 @@ export function service(root:string,key:string,send=dispatch){
  timer.unref()
  const app=express()
  app.use((req,res,next)=>{
- res.set({'Cache-Control':'no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff'})
+ res.set({'Cache-Control':'no-store','X-Frame-Options':'DENY','Content-Security-Policy':"default-src 'self'; img-src 'self' blob:; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff'})
  if(req.get('origin')&&req.get('origin')!=='http://'+req.get('host'))return res.sendStatus(403)
  next()
  })
