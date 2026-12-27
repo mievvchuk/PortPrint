@@ -32,3 +32,6 @@ function App(){
  useEffect(()=>{if(sessionStorage.key&&sessionStorage.getItem('key'))void refresh()
  const timer=setInterval(()=>{if(sessionStorage.getItem('key'))void refresh()},4000)
  return ()=>clearInterval(timer)},[])
+ if(!data)return <form onSubmit={e=>{e.preventDefault();warn('');sessionStorage.setItem('key',String(new FormData(e.currentTarget).get('key')).trim());void refresh()}}>
+ <Printer size={38}/><h1>PortPrint</h1><p>Введіть ключ з інсталятора на цьому ПК.</p>
+ <input type="password" required name="key" placeholder="Ключ доступу"/><button className="primary">Відкрити панель</button><p role="alert">{error}</p></form>
