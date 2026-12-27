@@ -4,3 +4,4 @@ import {fit,count,format,pageIndex,change,width,height,margin} from '../server/p
 test('wide',()=>{const a=fit(1600,900);assert.equal(a.x,margin);assert.equal(2*a.y+a.scale*900,height)})
 test('portrait',()=>{const a=fit(500,2000);assert.equal(a.y,margin);assert.equal(2*a.x+a.scale*500,width)})
 test('invalid size',()=>{for(const w of [0,-3,Infinity,NaN])assert.throws(()=>fit(w,100))})
+test('multiple dots',()=>assert.equal(format('архів.2025.PDF'),'pdf'))
