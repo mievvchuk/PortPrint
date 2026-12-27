@@ -16,3 +16,7 @@ if (Get-Command go.exe -ErrorAction SilentlyContinue) {
     } finally { Pop-Location }
 }
 if (!(Test-Path .\portprint.exe)) { throw 'Install Go 1.24.6+ and rerun' }
+$token = Read-Host 'Telegram bot token from BotFather' -AsSecureString
+if (!$token.Length) { throw 'Token required' }
+$users = (Read-Host 'Trusted numeric Telegram IDs separated by commas (blank for /id only)') -replace '\s',''
+if ($users -and $users -notmatch '^[1-9]\d*(,[1-9]\d*)*$') { throw 'Invalid IDs' }
