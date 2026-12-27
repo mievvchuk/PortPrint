@@ -186,12 +186,6 @@ $idBox = Add-Field TextBox '' 180 32
 $null = Add-Field Label 'Принтер для друку на A4' 228 24
 $printers = Add-Field ComboBox '' 254 32
 $printers.DropDownStyle = 'DropDownList'
-if (!$Smoke) {
-    foreach ($device in [Drawing.Printing.PrinterSettings]::InstalledPrinters) {
-        $n = $printers.Items.Add($device)
-        if ($device -eq 'EPSON L3100 Series') { $printers.SelectedIndex = $n }
-    }
-}
 $null = Add-Field Label 'Друк лише після підтвердження. Автозапуск після входу у Windows. За потреби встановимо LibreOffice та Visual C++.' 304 68
 $status = Add-Field Label 'Для перевірки токена потрібен інтернет.' 375 61
 $status.ForeColor = [Drawing.Color]::DarkSlateGray
@@ -216,5 +210,46 @@ $button.Add_Click({
         $form.ControlBox = $true
     }
 })
-if ($Smoke) { Start-Worker } else { [void]$form.ShowDialog() }
+if ($Smoke) { Start-Worker } else {
+    $button.Enabled = $false
+    $status.Text = 'Шукаємо принтери Windows…'
+    $timer = New-Object Windows.Forms.Timer
+    $timer.Interval = 200
+    $search = [PowerShell]::Create()
+    $scan = @{}
+    $form.Add_Shown({
+        $form.Activate()
+        $form.Refresh()
+        $tokenBox.Focus() | Out-Null
+        if ($form.Visible -and $form.IsHandleCreated) {
+            [IO.File]::WriteAllText((Join-Path $PSScriptRoot 'window.ready'), $form.Handle.ToInt64().ToString())
+        }
+        $scan.Start = [DateTime]::UtcNow
+        $null = $search.AddScript('[System.Drawing.Printing.PrinterSettings]::InstalledPrinters | ForEach-Object { [string]$_ }')
+        $scan.Handle = $search.BeginInvoke()
+        $timer.Start()
+    })
+    $timer.Add_Tick({
+        if (!$scan.Handle.IsCompleted -and ([DateTime]::UtcNow - $scan.Start).TotalSeconds -lt 15) { return }
+        $timer.Stop()
+        if (!$scan.Handle.IsCompleted) {
+            $status.Text = 'Пошук завис. Перевірте службу «Диспетчер друку» у Windows і запустіть майстер знову.'
+            return
+        }
+        try {
+            foreach ($device in $search.EndInvoke($scan.Handle)) {
+                $n = $printers.Items.Add([string]$device)
+                if ($device -eq 'EPSON L3100 Series') { $printers.SelectedIndex = $n }
+            }
+            if (!$printers.Items.Count) { throw 'No printers' }
+            $status.Text = 'Для перевірки токена потрібен інтернет.'
+            $button.Enabled = $true
+        } catch {
+            $status.Text = 'Немає доступних принтерів. Перевірте драйвер і службу друку, а потім відкрийте майстер знову.'
+        }
+        $search.Dispose()
+    })
+    [Windows.Forms.Application]::Run($form)
+    $timer.Dispose()
+}
 $form.Dispose()

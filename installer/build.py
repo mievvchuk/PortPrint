@@ -52,10 +52,12 @@ with tempfile.TemporaryDirectory() as tmp:
     for folder in ['server','scripts','dist']:
         shutil.copytree(folder, stage / folder)
     for src in Path('installer').glob('*.ps1'):
+        if src.name.startswith("test-"):
+            continue
         (stage / src.name).write_text(src.read_text(encoding='utf-8-sig'),encoding='utf-8-sig')
     with zipfile.ZipFile('installer/payload.zip','w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
         for file in sorted(stage.rglob('*')):
             if file.is_file():
                 z.write(file, file.relative_to(stage))
-run(['go','build','-trimpath','-ldflags=-H windowsgui -s -w','-o','PortPrint-Setup.exe',
+run(['go','build','-trimpath','-ldflags=-s -w','-o','PortPrint-Setup.exe',
      'installer/setup.go'],env=target)
