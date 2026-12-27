@@ -68,3 +68,8 @@ test('duplicate',async()=>{
  assert.deepEqual(responses.map(r=>r.status).sort(),[200,409])
  await pause(160);assert.equal(calls,1)
 })
+test('uncertain',async()=>{
+ await post('/'+other+'/print');await pause(180)
+ const j=(await(await fetch(url,{headers})).json()).jobs[0]
+ assert.equal(j.state,'unknown');assert.equal((await post('/'+other+'/print')).status,409)
+})
