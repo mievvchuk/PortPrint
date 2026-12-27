@@ -1,1 +1,6 @@
 export const width=1654,height=2339,margin=80
+export function fit(w:number,h:number){
+ if(!Number.isFinite(w+h)||Math.min(w,h)<=0)throw Error('dimensions')
+ const scale=Math.min((width-2*margin)/w,(height-2*margin)/h)
+ return {scale,x:(width-w*scale)/2,y:(height-h*scale)/2}
+}
