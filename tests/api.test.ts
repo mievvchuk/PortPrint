@@ -26,3 +26,4 @@ function upload(name:string,data:Uint8Array){
  const form=new FormData();form.append('file',new Blob([new Uint8Array(data)]),name);return post('',form)
 }
 test('unsupported',async()=>assert.equal((await upload('bad.exe',Buffer.from('bad'))).status,422))
+test('corrupt',async()=>assert.equal((await upload('bad.png',Buffer.from('bad'))).status,422))
