@@ -22,3 +22,6 @@ func TestButtons(t *testing.T){
  if json.Unmarshal([]byte(keyboard(j,19)),&k)!=nil||len(k.Rows)!=2{t.Fatal("json")}
  for _,row:=range k.Rows{for _,b:=range row{d:=b["callback_data"];if len(d)>64||!action.MatchString(d){t.Fatal(d)}}}
 }
+func TestInvalid(t *testing.T){
+ for _,s:=range []string{"print/../","delete/1","cancel/"+strings.Repeat("b",36)+"/2"}{if click("1",s)==nil{t.Fatal("accepted",s)}}
+}
