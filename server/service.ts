@@ -91,3 +91,9 @@ export function service(root:string,key:string,send=dispatch){
  res.locals.job=job
  next()
  })
+ app.get('/api/jobs/:id/:page',(req,res)=>{
+ const j:Job=res.locals.job
+ const n=pageIndex(req.params.page,j.pages)
+ if(!n)return res.sendStatus(404)
+ res.sendFile(join(folder(j.id),n+'.jpg'))
+ })
