@@ -24,6 +24,7 @@ function Sheet({job}:{job:Job}){
  <footer><button aria-label="Назад" disabled={page===1} onClick={()=>set(page-1)}><ChevronLeft/></button>{page} / {job.pages}<button aria-label="Далі" disabled={page===job.pages} onClick={()=>set(page+1)}><ChevronRight/></button></footer></>
 }
 function App(){
+ const [notice,notify]=useState('')
  const [data,set]=useState<Snapshot>(),[id,pick]=useState(''),[history,tab]=useState(false),[query,search]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false)
  const input=useRef<HTMLInputElement>(null)
  async function refresh(){
@@ -38,15 +39,15 @@ function App(){
  const jobs=data.jobs.filter(j=>active(j)!==history&&j.name.toLowerCase().includes(query.toLowerCase()))
  const job=jobs.find(j=>j.id===id)||jobs[0]
  async function mutate(path:string,body:string|FormData){
- wait(true);warn('')
- try{const j:Job=await(await api(path,body)).json();pick(j.id);tab(!active(j));search('');await refresh()}
+ wait(true);warn('');notify('')
+ try{const j:Job=await(await api(path,body)).json();if(path.endsWith('print'))notify('Завдання прийнято. Результат з’явиться в історії.');pick(j.id);tab(!active(j));search('');await refresh()}
  catch(e){warn((e as Error).message)}finally{wait(false)}
  }
  return <><header><b><Printer/>PortPrint</b><span>{data.printer} · {data.live?'Друк A4':'Тестовий режим'}</span><button aria-label="Вийти" onClick={()=>{sessionStorage.clear();location.reload()}}><LogOut/></button></header>
  <main><section><div className="title"><h1>Центр друку</h1>
  <input ref={input} hidden type="file" onChange={e=>{const f=e.target.files?.[0];if(f){const body=new FormData();body.set('file',f);void mutate('',body);e.target.value=''}}}/>
  <button disabled={busy} className="primary" onClick={()=>input.current?.click()}><Upload/>{busy?'Обробка…':'Додати файл'}</button></div>
- {error&&<p role="alert">{error}</p>}
+ {notice&&!history&&<p role="status">{notice}</p>}{error&&<p role="alert">{error}</p>}
  <nav><button className={!history?'on':''} onClick={()=>tab(false)}><Inbox/>Черга · {data.jobs.filter(active).length}</button><button className={history?'on':''} onClick={()=>tab(true)}><History/>Історія</button>
  <button aria-label="Оновити" onClick={()=>{warn('');void refresh()}}><RefreshCw/></button></nav>
  <label><Search/><input value={query} onChange={e=>search(e.target.value)} placeholder="Пошук за назвою"/></label>
