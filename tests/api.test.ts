@@ -46,3 +46,4 @@ test('out of range',async()=>assert.equal((await fetch(url+'/'+id+'/2',{headers}
 const stranger={...headers,'x-owner':'2'}
 test('history scope',async()=>assert.deepEqual((await(await fetch(url,{headers:stranger})).json()).jobs,[]))
 test('private sheet',async()=>assert.equal((await fetch(url+'/'+id+'/1',{headers:stranger})).status,404))
+test('private confirmation',async()=>assert.equal((await fetch(url+'/'+id+'/print',{method:'POST',headers:stranger})).status,404))
