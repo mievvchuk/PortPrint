@@ -51,6 +51,9 @@ type History struct {
 
 const local = "http://127.0.0.1:4317/api/jobs"
 
+var pairingURL = "http://127.0.0.1:4317/api/pairing"
+var pairingCode = regexp.MustCompile(`^[0-9]{6}$`)
+
 var token = os.Getenv("BOT_TOKEN")
 var client = &http.Client{Timeout: 110 * time.Second}
 
@@ -213,7 +216,25 @@ func click(id, data string) error {
 	return e
 }
 func allowed(id string, chat User) bool {
-	return chat.Type == "private" && id == strconv.FormatInt(chat.ID, 10) && strings.Contains(","+os.Getenv("ALLOWED_IDS")+",", ","+id+",")
+	if !privateSender(id, chat) {
+		return false
+	}
+	if strings.Contains(","+os.Getenv("ALLOWED_IDS")+",", ","+id+",") {
+		return true
+	}
+	_, err := request("GET", pairingURL+"/access", id, "", nil)
+	return err == nil
+}
+func privateSender(id string, chat User) bool {
+	return chat.Type == "private" && chat.ID > 0 && id == strconv.FormatInt(chat.ID, 10)
+}
+func claim(id string, m Message) bool {
+	code := strings.TrimSpace(m.Text)
+	if !privateSender(id, m.Chat) || m.From.ID != m.Chat.ID || !pairingCode.MatchString(code) {
+		return false
+	}
+	_, err := request("POST", pairingURL+"/claim", id, "text/plain", strings.NewReader(code))
+	return err == nil
 }
 func handle(u Update) {
 	q := u.Query
@@ -230,11 +251,23 @@ func handle(u Update) {
 	}
 	m := u.Message
 	id := strconv.FormatInt(m.From.ID, 10)
-	if m.Chat.Type == "private" && m.Text == "/id" {
+	if !privateSender(id, m.Chat) {
+		return
+	}
+	if pairingCode.MatchString(strings.TrimSpace(m.Text)) {
+		if claim(id, m) {
+			say(id, "Принтер підключено. Надішліть PDF або фото для перегляду на A4.")
+		} else {
+			say(id, "Код недійсний або вичерпано спроби. Отримайте новий код у панелі PortPrint на ПК.")
+		}
+		return
+	}
+	if m.Text == "/id" {
 		say(id, id)
 		return
 	}
 	if !allowed(id, m.Chat) {
+		say(id, "Для підключення надішліть шість цифр з майстра встановлення або панелі PortPrint на ПК.")
 		return
 	}
 	if m.Text == "/status" {

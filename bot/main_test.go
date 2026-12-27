@@ -2,11 +2,15 @@ package main
 
 import (
 	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
 
 func TestExact(t *testing.T) {
+	mockPairing(t)
 	t.Setenv("ALLOWED_IDS", "1234,125")
 	if allowed("123", User{123, "private"}) || !allowed("125", User{125, "private"}) {
 		t.Fatal("allowlist")
@@ -52,5 +56,54 @@ func TestInvalid(t *testing.T) {
 		if click("1", s) == nil {
 			t.Fatal("accepted", s)
 		}
+	}
+}
+
+func mockPairing(t *testing.T) {
+	t.Helper()
+	t.Setenv("APP_KEY", "testing")
+	var paired bool
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer testing" || r.Header.Get("X-Owner") != "777" {
+			w.WriteHeader(403)
+			return
+		}
+		if r.URL.Path == "/claim" && r.Method == "POST" && !paired {
+			b, _ := io.ReadAll(r.Body)
+			if string(b) == "123456" {
+				paired = true
+				w.WriteHeader(204)
+				return
+			}
+		}
+		if r.URL.Path == "/access" && paired {
+			w.WriteHeader(204)
+			return
+		}
+		w.WriteHeader(403)
+	}))
+	old := pairingURL
+	pairingURL = srv.URL
+	t.Cleanup(func() { pairingURL = old; srv.Close() })
+}
+func TestPrivatePairing(t *testing.T) {
+	mockPairing(t)
+	t.Setenv("ALLOWED_IDS", "")
+	m := Message{Chat: User{777, "private"}, From: User{777, ""}, Text: "123456"}
+	if allowed("777", m.Chat) {
+		t.Fatal("premature access")
+	}
+	m.Chat.Type = "group"
+	if claim("777", m) {
+		t.Fatal("group")
+	}
+	m.Chat.Type = "private"
+	m.From.ID = 999
+	if claim("777", m) {
+		t.Fatal("mismatch")
+	}
+	m.From.ID = 777
+	if !claim("777", m) || !allowed("777", m.Chat) || claim("777", m) {
+		t.Fatal("single grant")
 	}
 }
