@@ -3,7 +3,7 @@ on:
   pull_request:
   workflow_dispatch:
   push:
-    tags: ["v1.1.1"]
+    tags: ["v1.2.0"]
 permissions:
   contents: read
 jobs:
@@ -48,7 +48,7 @@ jobs:
           path: PortPrint-Setup.exe
           if-no-files-found: error
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.1.1'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.2.0'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
@@ -63,4 +63,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum PortPrint-Setup.exe > PortPrint-Setup.sha256
-          gh release create v1.1.1 --verify-tag --latest --title 'PortPrint 1.1.1 — Запуск майстра Windows' --notes 'Під час запуску видно хід розпакування. Залиште консоль відкритою до завершення встановлення. Майстер відкривається до пошуку принтерів і повідомляє про помилки служби друку. Журнал запуску зберігається у `%TEMP%\PortPrint-Setup.log`. Для Windows 10/11 x64. Інсталятор не має цифрового підпису.' PortPrint-Setup.exe PortPrint-Setup.sha256
+          gh release create v1.2.0 --verify-tag --latest --title 'PortPrint 1.2.0 — Прив’язка через одноразовий код' --notes 'Введіть токен бота, виберіть принтер і надішліть шість цифр із майстра боту в приватному чаті. Код діє 10 хвилин для одного акаунта. Новий код доступний у панелі через кнопку «Код Telegram». Доступ зберігається після перезапуску. Windows 10/11 x64. Інсталятор без цифрового підпису.' PortPrint-Setup.exe PortPrint-Setup.sha256
