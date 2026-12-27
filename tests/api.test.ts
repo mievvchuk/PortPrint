@@ -22,3 +22,7 @@ test('origin',async()=>assert.equal((await fetch(url,{method:'POST',headers:{...
 test('weak key',()=>assert.throws(()=>service(root,'123')))
 const post=(path:string,body?:FormData)=>fetch(url+path,{method:'POST',headers,body})
 test('empty',async()=>assert.equal((await post('',new FormData())).status,400))
+function upload(name:string,data:Uint8Array){
+ const form=new FormData();form.append('file',new Blob([new Uint8Array(data)]),name);return post('',form)
+}
+test('unsupported',async()=>assert.equal((await upload('bad.exe',Buffer.from('bad'))).status,422))
