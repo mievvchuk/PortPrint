@@ -85,3 +85,9 @@ export function service(root:string,key:string,send=dispatch){
  res.sendStatus(422)
  }finally{converting=false}
  })
+ app.param('id',(req,res,next,id)=>{
+ const job=db.prepare('SELECT * FROM jobs WHERE id=?').get(id)
+ if(!job||(req.get('x-owner')&&req.get('x-owner')!==job.owner))return res.sendStatus(404)
+ res.locals.job=job
+ next()
+ })
