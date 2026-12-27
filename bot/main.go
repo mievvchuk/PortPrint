@@ -40,3 +40,10 @@ func download(file File)([]byte,error){
  if file.Size>20<<20||telegram("getFile",Data{"file_id":file.ID},&f)!=nil||f.Path==""{return nil,fmt.Errorf("file")}
  return request("GET","https://api.telegram.org/file/bot"+token+"/"+f.Path,"","",nil)
 }
+func submit(id string,file File)error{
+ b,e:=download(file);if e!=nil{return e}
+ body,e:=upload(local,id,"file",file.Name,b,nil);if e!=nil{return e}
+ var j Job
+ if e=json.Unmarshal(body,&j);e!=nil{return e}
+ return preview(id,j,1)
+}
