@@ -18,3 +18,11 @@ func request(method,url,owner,kind string,body io.Reader)([]byte,error){
  if res.StatusCode/100!=2{return nil,fmt.Errorf("status %d",res.StatusCode)}
  b,e:=io.ReadAll(io.LimitReader(res.Body,20<<20+1));if len(b)>20<<20{return nil,fmt.Errorf("size")};return b,e
 }
+type Data=map[string]any
+func telegram(method string,p Data,out any)error{
+ b,_:=json.Marshal(p)
+ body,e:=request("POST","https://api.telegram.org/bot"+token+"/"+method,"","application/json",bytes.NewReader(b));if e!=nil{return e}
+ var r struct{OK bool;Result json.RawMessage}
+ if json.Unmarshal(body,&r)!=nil||!r.OK{return fmt.Errorf("telegram")}
+ if out!=nil{return json.Unmarshal(r.Result,out)};return nil
+}
