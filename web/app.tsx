@@ -37,3 +37,8 @@ function App(){
  <input type="password" required name="key" placeholder="Ключ доступу"/><button className="primary">Відкрити панель</button><p role="alert">{error}</p></form>
  const jobs=data.jobs.filter(j=>active(j)!==history&&j.name.toLowerCase().includes(query.toLowerCase()))
  const job=jobs.find(j=>j.id===id)||jobs[0]
+ async function mutate(path:string,body:string|FormData){
+ wait(true);warn('')
+ try{const j:Job=await(await api(path,body)).json();pick(j.id);tab(!active(j));search('');await refresh()}
+ catch(e){warn((e as Error).message)}finally{wait(false)}
+ }
