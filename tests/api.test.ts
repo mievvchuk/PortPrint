@@ -16,3 +16,5 @@ const server=api.app.listen(0,'127.0.0.1')
 let url:string,id:string,other:string
 before(async()=>{if(!server.listening)await once(server,'listening');url='http://127.0.0.1:'+(server.address() as any).port+'/api/jobs'})
 after(()=>{server.close();api.close();rmSync(root,{recursive:true,force:true})})
+const headers={authorization:'Bearer '+key,'x-owner':'1'}
+test('anonymous',async()=>assert.equal((await fetch(url)).status,401))
