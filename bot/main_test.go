@@ -16,3 +16,9 @@ func TestEdges(t *testing.T){
  j:=Job{ID:"job",Pages:2}
  if strings.Contains(keyboard(j,1),"←")||strings.Contains(keyboard(j,2),"→"){t.Fatal("nav")}
 }
+func TestButtons(t *testing.T){
+ j:=Job{ID:strings.Repeat("a",36),Pages:20}
+ var k struct{Rows [][]map[string]string `json:"inline_keyboard"`}
+ if json.Unmarshal([]byte(keyboard(j,19)),&k)!=nil||len(k.Rows)!=2{t.Fatal("json")}
+ for _,row:=range k.Rows{for _,b:=range row{d:=b["callback_data"];if len(d)>64||!action.MatchString(d){t.Fatal(d)}}}
+}
