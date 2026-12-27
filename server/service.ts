@@ -32,3 +32,14 @@ export function service(root:string,key:string,send=dispatch){
  const folder=(id:string)=>resolve(root,id)
  db.exec("UPDATE jobs SET state='unknown' WHERE state='sending'")
  const update=(id:string,state:State)=>db.prepare('UPDATE jobs SET state=? WHERE id=?').run(state,id)
+ let busy=false
+ async function pump(){
+ if(busy)return
+ const job=db.prepare("SELECT * FROM jobs WHERE state='queued' ORDER BY rowid LIMIT 1").get() as unknown as Job
+ if(!job)return
+ busy=true
+ update(job.id,'sending')
+ try{await send(folder(job.id),job.pages);update(job.id,live?'sent':'simulated')}
+ catch{update(job.id,'unknown')}
+ finally{busy=false;setImmediate(pump)}
+ }
