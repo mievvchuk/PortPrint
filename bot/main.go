@@ -103,3 +103,8 @@ func handle(u Update){
  for _,j:=range h.Jobs[:min(5,len(h.Jobs))]{text+="\n"+j.Name+" · "+map[string]string{"pending":"Очікує","queued":"У черзі","sending":"Передача","sent":"Передано Windows","unknown":"Перевірте принтер","cancelled":"Скасовано","simulated":"Тест"}[j.State]}
  say(id,text);return
  }
+ file:=m.Document
+ if len(m.Photo)>0{file=m.Photo[len(m.Photo)-1];file.Name="photo.jpg"}
+ if file.ID==""{say(id,"Надішліть PDF, фото або офісний документ до 20 МБ та 20 сторінок. Перевірте A4 і підтвердьте друк. /status — історія");return}
+ if submit(id,file)!=nil{say(id,"Не вдалося підготувати перегляд. Перевірте /status, формат, розмір і доступність ПК.")}
+}
