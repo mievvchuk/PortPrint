@@ -10,3 +10,15 @@ $doc.DefaultPageSettings.PaperSize = $paper
 $doc.DefaultPageSettings.Landscape = $false
 $doc.PrintController = New-Object System.Drawing.Printing.StandardPrintController
 $doc.DocumentName = "PortPrint"
+$script:pageNumber = 1
+$doc.add_PrintPage({
+    param($sender,$eventArgs)
+    $img = [Drawing.Image]::FromFile((Join-Path $Folder "$script:pageNumber.jpg"))
+    try {
+        $settings = $eventArgs.PageSettings
+        $eventArgs.Graphics.TranslateTransform(-$settings.HardMarginX,-$settings.HardMarginY)
+        $eventArgs.Graphics.DrawImage($img,$eventArgs.PageBounds)
+    } finally { $img.Dispose() }
+    $script:pageNumber++
+    $eventArgs.HasMorePages = $script:pageNumber -le $Pages
+})
