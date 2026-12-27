@@ -1,4 +1,6 @@
 # PortPrint
+Turn your USB printer into a smart printing station. Send documents via Telegram, preview pages, and manage print jobs from one dashboard.
+
 
 Домашній друк на EPSON L3100 Series через Telegram або локальну панель React. Потрібні Windows 10/11 x64, підключений USB-принтер і ввімкнений ПК без режиму сну. Переадресація портів не потрібна. Панель доступна тільки на цьому ПК. Для інших пристроїв використовуйте Telegram.
 
