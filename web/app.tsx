@@ -29,7 +29,7 @@ function App(){
  async function refresh(){
  try{set(await (await api()).json())}catch(e){if(!sessionStorage.getItem('key'))set(undefined);warn((e as Error).message)}
  }
- useEffect(()=>{if(sessionStorage.key&&sessionStorage.getItem('key'))void refresh()
+ useEffect(()=>{if(sessionStorage.getItem('key'))void refresh()
  const timer=setInterval(()=>{if(sessionStorage.getItem('key'))void refresh()},4000)
  return ()=>clearInterval(timer)},[])
  if(!data)return <form onSubmit={e=>{e.preventDefault();warn('');sessionStorage.setItem('key',String(new FormData(e.currentTarget).get('key')).trim());void refresh()}}>
