@@ -42,3 +42,4 @@ test('sheet',async()=>{
  assert.equal(m.width,1654);assert.equal(m.height,2339)
  assert.deepEqual([...await img.extract({top:0,left:0,width:1,height:1}).raw().toBuffer()],[255,255,255])
 })
+test('out of range',async()=>assert.equal((await fetch(url+'/'+id+'/2',{headers})).status,404))
