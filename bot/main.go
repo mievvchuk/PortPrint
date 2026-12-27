@@ -81,3 +81,6 @@ func click(id,data string)error{
  if e==nil{if m[1]=="print"{say(id,"У черзі. Перевірити стан — /status")}else{say(id,"Скасовано")}}
  return e
 }
+func allowed(id string,chat User)bool{
+ return chat.Type=="private"&&id==strconv.FormatInt(chat.ID,10)&&strings.Contains(","+os.Getenv("ALLOWED_IDS")+",",","+id+",")
+}
