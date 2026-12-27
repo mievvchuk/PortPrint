@@ -23,3 +23,6 @@ function Sheet({job}:{job:Job}){
  return <><div className="paper">{url&&url!=='error'?<img src={url} alt={'Аркуш '+page}/>:url?'Перегляд недоступний':'Готуємо аркуш…'}</div>
  <footer><button aria-label="Назад" disabled={page===1} onClick={()=>set(page-1)}><ChevronLeft/></button>{page} / {job.pages}<button aria-label="Далі" disabled={page===job.pages} onClick={()=>set(page+1)}><ChevronRight/></button></footer></>
 }
+function App(){
+ const [data,set]=useState<Snapshot>(),[id,pick]=useState(''),[history,tab]=useState(false),[query,search]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false)
+ const input=useRef<HTMLInputElement>(null)
