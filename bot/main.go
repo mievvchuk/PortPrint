@@ -56,3 +56,9 @@ func keyboard(j Job,n int)string{
  if len(nav)>0{rows=append(rows,nav)}
  b,_:=json.Marshal(Data{"inline_keyboard":rows});return string(b)
 }
+func preview(id string,j Job,n int)error{
+ b,e:=request("GET",fmt.Sprintf("%s/%s/%d",local,j.ID,n),id,"",nil);if e!=nil{return e}
+ caption:=fmt.Sprintf("A4 · %d/%d · %s",n,j.Pages,j.Name)
+ if os.Getenv("PRINT_MODE")!="live"{caption="ТЕСТ · "+caption}
+ _,e=upload("https://api.telegram.org/bot"+token+"/sendPhoto","","photo","a4.jpg",b,map[string]string{"chat_id":id,"reply_markup":keyboard(j,n),"caption":caption});return e
+}
