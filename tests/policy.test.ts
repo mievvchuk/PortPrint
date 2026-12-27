@@ -10,3 +10,4 @@ test('limits',()=>{for(const n of [1,20])assert.equal(count(n),n);for(const n of
 test('paths',()=>{for(const n of ['../1','1.0','01','-1','0','5'])assert.equal(pageIndex(n,4),0);assert.equal(pageIndex('4',4),4)})
 test('confirmation',()=>{assert.equal(change('pending','print'),'queued');assert.equal(change('pending','send'),null)})
 test('cancel',()=>{assert.equal(change('queued','cancel'),'cancelled');assert.equal(change('sending','cancel'),null)})
+test('replay',()=>{for(const s of ['sent','unknown','cancelled','simulated','queued','sending'] as const)assert.equal(change(s,'print'),null)})
