@@ -13,3 +13,6 @@ function sheet(){
  ctx.fillRect(0,0,width,height)
  return canvas
 }
+function save(canvas:ReturnType<typeof sheet>,dir:string,n:number){
+ writeFileSync(join(dir,n+'.jpg'),canvas.toBuffer('image/jpeg',96))
+}
