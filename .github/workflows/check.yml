@@ -1,5 +1,9 @@
 name: PortPrint
-on: [pull_request, workflow_dispatch]
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    tags: ["v1.1.1"]
 permissions:
   contents: read
 jobs:
@@ -28,3 +32,35 @@ jobs:
           Get-ChildItem -Recurse -Filter *.ps1 -Exclude node_modules | Where-Object FullName -NotMatch node_modules | ForEach-Object {
             [void][scriptblock]::Create((Get-Content -Raw $_.FullName))
           }
+      - name: Build and smoke-test the Windows installer without Telegram or printing
+        shell: powershell
+        run: |
+          python installer/build.py
+          if ($LASTEXITCODE) { throw 'Installer build failed' }
+          $p = Start-Process .\PortPrint-Setup.exe -ArgumentList '--smoke' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode) { throw "Installer smoke check failed ($($p.ExitCode))" }
+      - name: Verify a normal launch opens a visible PortPrint window
+        shell: powershell
+        run: .\installer\test-window.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PortPrint-Windows-x64
+          path: PortPrint-Setup.exe
+          if-no-files-found: error
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.1.1'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PortPrint-Windows-x64
+      - name: Publish the tested binary with its checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum PortPrint-Setup.exe > PortPrint-Setup.sha256
+          gh release create v1.1.1 --verify-tag --latest --title 'PortPrint 1.1.1 — Запуск майстра Windows' --notes 'Під час запуску видно хід розпакування. Залиште консоль відкритою до завершення встановлення. Майстер відкривається до пошуку принтерів і повідомляє про помилки служби друку. Журнал запуску зберігається у `%TEMP%\PortPrint-Setup.log`. Для Windows 10/11 x64. Інсталятор не має цифрового підпису.' PortPrint-Setup.exe PortPrint-Setup.sha256
