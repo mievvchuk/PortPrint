@@ -47,3 +47,12 @@ func submit(id string,file File)error{
  if e=json.Unmarshal(body,&j);e!=nil{return e}
  return preview(id,j,1)
 }
+func button(text,data string)Data{return Data{"text":text,"callback_data":data}}
+func keyboard(j Job,n int)string{
+ rows:=[][]Data{{button("Друкувати всі","print/"+j.ID),button("Скасувати","cancel/"+j.ID)}}
+ var nav []Data
+ if n>1{nav=append(nav,button("←",fmt.Sprintf("page/%s/%d",j.ID,n-1)))}
+ if n<j.Pages{nav=append(nav,button("→",fmt.Sprintf("page/%s/%d",j.ID,n+1)))}
+ if len(nav)>0{rows=append(rows,nav)}
+ b,_:=json.Marshal(Data{"inline_keyboard":rows});return string(b)
+}
