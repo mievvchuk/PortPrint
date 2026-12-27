@@ -49,3 +49,5 @@ function App(){
  {error&&<p role="alert">{error}</p>}
  <nav><button className={!history?'on':''} onClick={()=>tab(false)}><Inbox/>Черга · {data.jobs.filter(active).length}</button><button className={history?'on':''} onClick={()=>tab(true)}><History/>Історія</button>
  <button aria-label="Оновити" onClick={()=>{warn('');void refresh()}}><RefreshCw/></button></nav>
+ <label><Search/><input value={query} onChange={e=>search(e.target.value)} placeholder="Пошук за назвою"/></label>
+ {!jobs.length&&<article><Inbox/><h3>{query?'Збігів немає':history?'Історія порожня':'Черга порожня'}</h3>{!query&&!history&&'Додайте файл тут або надішліть його боту в Telegram.'}</article>}
