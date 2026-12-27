@@ -45,3 +45,8 @@ async function renderPage(page:import('pdfjs-dist').PDFPageProxy,dir:string,i:nu
  save(canvas,dir,i)
  page.cleanup()
 }
+function convert(dir:string,ext:string){
+ execFileSync(process.env.OFFICE||'C:/Program Files/LibreOffice/program/soffice.com',
+ ['-env:UserInstallation='+pathToFileURL(join(dir,'profile')).href,'--headless','--convert-to','pdf','--outdir',dir,join(dir,'source.'+ext)],{timeout:45000,windowsHide:true})
+ return readFileSync(join(dir,'source.pdf'))
+}
