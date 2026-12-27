@@ -30,7 +30,7 @@ export function service(root:string,key:string,send=dispatch){
  db.exec('CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,name TEXT,owner TEXT,pages INTEGER,created INTEGER,state TEXT)')
  const list=()=>db.prepare('SELECT * FROM jobs ORDER BY rowid DESC').all() as unknown as Job[]
  const folder=(id:string)=>resolve(root,id)
- db.exec("UPDATE jobs SET state='unknown' WHERE state='sending'")
+ db.exec("UPDATE jobs SET state='unknown' WHERE state IN ('sending','queued')")
  const update=(id:string,state:State)=>db.prepare('UPDATE jobs SET state=? WHERE id=?').run(state,id)
  let busy=false
  async function pump(){
