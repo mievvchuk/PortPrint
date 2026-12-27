@@ -51,3 +51,5 @@ function App(){
  <button aria-label="Оновити" onClick={()=>{warn('');void refresh()}}><RefreshCw/></button></nav>
  <label><Search/><input value={query} onChange={e=>search(e.target.value)} placeholder="Пошук за назвою"/></label>
  {!jobs.length&&<article><Inbox/><h3>{query?'Збігів немає':history?'Історія порожня':'Черга порожня'}</h3>{!query&&!history&&'Додайте файл тут або надішліть його боту в Telegram.'}</article>}
+ {jobs.map(j=><button key={j.id} className={'row '+(job===j?'selected':'')} onClick={()=>pick(j.id)}><FileText/><div>{j.name}<small>{j.owner==='web'?'Панель':'Telegram'} · {new Date(j.created).toLocaleString('uk-UA')} · {j.pages} стор.</small></div><em>{labels[j.state]}</em></button>)}
+ <p>PDF, JPG, PNG, WebP та офісні документи · до 20 МБ і 20 сторінок</p></section>
