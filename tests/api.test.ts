@@ -47,3 +47,12 @@ const stranger={...headers,'x-owner':'2'}
 test('history scope',async()=>assert.deepEqual((await(await fetch(url,{headers:stranger})).json()).jobs,[]))
 test('private sheet',async()=>assert.equal((await fetch(url+'/'+id+'/1',{headers:stranger})).status,404))
 test('private confirmation',async()=>assert.equal((await fetch(url+'/'+id+'/print',{method:'POST',headers:stranger})).status,404))
+async function document(n:number){
+ const pdf=await PDFDocument.create()
+ for(let i=0;i<n;i++)pdf.addPage([300,200]).drawRectangle({width:300,height:200,color:rgb(i%2,0,0)})
+ return pdf.save()
+}
+test('PDF',async()=>{
+ const r=await upload('test.pdf',await document(2));assert.equal(r.status,201)
+ const j=await r.json();assert.equal(j.pages,2);other=j.id
+})
