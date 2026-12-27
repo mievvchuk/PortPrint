@@ -12,3 +12,11 @@ async function api(path='',body?:FormData|string){
  if(!response.ok)throw Error(({409:'Стан уже змінився',404:'Перегляд недоступний',413:'Файл перевищує 20 МБ',422:'Перевірте формат, кількість сторінок і наявність LibreOffice',429:'Триває конвертація іншого документа'} as Record<number,string>)[response.status]||'Помилка сервісу')
  return response
 }
+function Sheet({job}:{job:Job}){
+ const [page,set]=useState(1),[url,show]=useState('')
+ useEffect(()=>{
+ let current=true,link=''
+ show('')
+ api('/'+job.id+'/'+page).then(r=>r.blob()).then(b=>{if(current){link=URL.createObjectURL(b);show(link)}}).catch(()=>{if(current)show('error')})
+ return ()=>{current=false;URL.revokeObjectURL(link)}
+ },[page,job.id,job.state])
