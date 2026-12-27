@@ -63,3 +63,7 @@ export function service(root:string,key:string,send=dispatch){
  if(req.get('authorization')!=='Bearer '+key)return res.sendStatus(401)
  next()
  })
+ app.get('/api/jobs',(req,res)=>{
+ const owner=req.get('x-owner')
+ res.json({printer,live,jobs:list().filter(j=>!owner||owner===j.owner)})
+ })
