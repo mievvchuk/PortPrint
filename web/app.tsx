@@ -20,3 +20,6 @@ function Sheet({job}:{job:Job}){
  api('/'+job.id+'/'+page).then(r=>r.blob()).then(b=>{if(current){link=URL.createObjectURL(b);show(link)}}).catch(()=>{if(current)show('error')})
  return ()=>{current=false;URL.revokeObjectURL(link)}
  },[page,job.id,job.state])
+ return <><div className="paper">{url&&url!=='error'?<img src={url} alt={'Аркуш '+page}/>:url?'Перегляд недоступний':'Готуємо аркуш…'}</div>
+ <footer><button aria-label="Назад" disabled={page===1} onClick={()=>set(page-1)}><ChevronLeft/></button>{page} / {job.pages}<button aria-label="Далі" disabled={page===job.pages} onClick={()=>set(page+1)}><ChevronRight/></button></footer></>
+}
