@@ -19,3 +19,4 @@ after(()=>{server.close();api.close();rmSync(root,{recursive:true,force:true})})
 const headers={authorization:'Bearer '+key,'x-owner':'1'}
 test('anonymous',async()=>assert.equal((await fetch(url)).status,401))
 test('origin',async()=>assert.equal((await fetch(url,{method:'POST',headers:{...headers,origin:'https://example.org'}})).status,403))
+test('weak key',()=>assert.throws(()=>service(root,'123')))
