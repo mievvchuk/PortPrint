@@ -97,3 +97,12 @@ export function service(root:string,key:string,send=dispatch){
  if(!n)return res.sendStatus(404)
  res.sendFile(join(folder(j.id),n+'.jpg'))
  })
+ app.post('/api/jobs/:id/:action',(req,res)=>{
+ const j:Job=res.locals.job
+ const state=change(j.state,req.params.action)
+ if(!state)return res.sendStatus(409)
+ update(j.id,state)
+ if(state==='cancelled')rmSync(folder(j.id),{recursive:true,force:true})
+ res.json({...j,state})
+ setImmediate(pump)
+ })
