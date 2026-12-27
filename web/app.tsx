@@ -6,3 +6,9 @@ import './style.css'
 type Snapshot={printer:string,live:boolean,jobs:Job[]}
 const labels:Record<State,string>={pending:'На розгляді',queued:'У черзі',sending:'Передача',sent:'Передано Windows',cancelled:'Скасовано',unknown:'Перевірте принтер',failed:'Помилка',simulated:'Тест виконано'}
 const active=(j:Job)=>['pending','queued','sending'].includes(j.state)
+async function api(path='',body?:FormData|string){
+ const response=await fetch('/api/jobs'+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+sessionStorage.getItem('key')},body})
+ if(response.status===401){sessionStorage.clear();throw Error('Перевірте ключ доступу')}
+ if(!response.ok)throw Error(({409:'Стан уже змінився',404:'Перегляд недоступний',413:'Файл перевищує 20 МБ',422:'Перевірте формат, кількість сторінок і наявність LibreOffice',429:'Триває конвертація іншого документа'} as Record<number,string>)[response.status]||'Помилка сервісу')
+ return response
+}
