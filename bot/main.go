@@ -27,3 +27,11 @@ func telegram(method string,p Data,out any)error{
  if out!=nil{return json.Unmarshal(r.Result,out)};return nil
 }
 func say(id,text string){if telegram("sendMessage",Data{"chat_id":id,"text":text},nil)!=nil{fmt.Println("sendMessage failed")}}
+func upload(url,owner,field,name string,b []byte,values map[string]string)([]byte,error){
+ var buf bytes.Buffer
+ w:=multipart.NewWriter(&buf)
+ for k,v:=range values{w.WriteField(k,v)}
+ file,e:=w.CreateFormFile(field,strings.NewReplacer("\r","","\n","").Replace(name));if e!=nil{return nil,e}
+ file.Write(b);w.Close()
+ return request("POST",url,owner,w.FormDataContentType(),&buf)
+}
