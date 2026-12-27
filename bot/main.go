@@ -35,3 +35,8 @@ func upload(url,owner,field,name string,b []byte,values map[string]string)([]byt
  file.Write(b);w.Close()
  return request("POST",url,owner,w.FormDataContentType(),&buf)
 }
+func download(file File)([]byte,error){
+ var f struct{Path string `json:"file_path"`}
+ if file.Size>20<<20||telegram("getFile",Data{"file_id":file.ID},&f)!=nil||f.Path==""{return nil,fmt.Errorf("file")}
+ return request("GET","https://api.telegram.org/file/bot"+token+"/"+f.Path,"","",nil)
+}
