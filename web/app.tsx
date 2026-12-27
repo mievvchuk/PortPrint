@@ -360,7 +360,11 @@ function App() {
                   apply={(m) => mutate("/" + job.id + "/layout/" + m, "")}
                 />
               )}
-              <Sheet key={job.id + job.layout} job={job} ready={ready} />
+              <Sheet
+                key={"sheet-" + job.id + job.layout}
+                job={job}
+                ready={ready}
+              />
               <footer>
                 {["pending", "queued"].includes(job.state) && (
                   <button
