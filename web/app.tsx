@@ -43,3 +43,7 @@ function App(){
  catch(e){warn((e as Error).message)}finally{wait(false)}
  }
  return <><header><b><Printer/>PortPrint</b><span>{data.printer} · {data.live?'Друк A4':'Тестовий режим'}</span><button aria-label="Вийти" onClick={()=>{sessionStorage.clear();location.reload()}}><LogOut/></button></header>
+ <main><section><div className="title"><h1>Центр друку</h1>
+ <input ref={input} hidden type="file" onChange={e=>{const f=e.target.files?.[0];if(f){const body=new FormData();body.set('file',f);void mutate('',body);e.target.value=''}}}/>
+ <button disabled={busy} className="primary" onClick={()=>input.current?.click()}><Upload/>{busy?'Обробка…':'Додати файл'}</button></div>
+ {error&&<p role="alert">{error}</p>}
