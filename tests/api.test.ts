@@ -56,3 +56,8 @@ test('PDF',async()=>{
  const r=await upload('test.pdf',await document(2));assert.equal(r.status,201)
  const j=await r.json();assert.equal(j.pages,2);other=j.id
 })
+test('red second page',async()=>{
+ const img=await sheet(other,2)
+ const pixel=await img.extract({left:827,top:1169,width:1,height:1}).raw().toBuffer()
+ assert.ok(pixel[0]!>245&&pixel[1]!<10)
+})
