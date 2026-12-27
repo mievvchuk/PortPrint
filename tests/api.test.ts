@@ -20,3 +20,5 @@ const headers={authorization:'Bearer '+key,'x-owner':'1'}
 test('anonymous',async()=>assert.equal((await fetch(url)).status,401))
 test('origin',async()=>assert.equal((await fetch(url,{method:'POST',headers:{...headers,origin:'https://example.org'}})).status,403))
 test('weak key',()=>assert.throws(()=>service(root,'123')))
+const post=(path:string,body?:FormData)=>fetch(url+path,{method:'POST',headers,body})
+test('empty',async()=>assert.equal((await post('',new FormData())).status,400))
