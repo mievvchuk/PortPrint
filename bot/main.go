@@ -84,3 +84,15 @@ func click(id,data string)error{
 func allowed(id string,chat User)bool{
  return chat.Type=="private"&&id==strconv.FormatInt(chat.ID,10)&&strings.Contains(","+os.Getenv("ALLOWED_IDS")+",",","+id+",")
 }
+func handle(u Update){
+ q:=u.Query
+ if q.ID!=""{
+ id:=strconv.FormatInt(q.From.ID,10)
+ if !allowed(id,q.Message.Chat){return}
+ telegram("answerCallbackQuery",Data{"callback_query_id":q.ID},nil)
+ if click(id,q.Data)!=nil{say(id,"Дія недоступна. Перевірте /status")}
+ return
+ }
+ m:=u.Message;id:=strconv.FormatInt(m.From.ID,10)
+ if m.Chat.Type=="private"&&m.Text=="/id"{say(id,id);return}
+ if !allowed(id,m.Chat){return}
