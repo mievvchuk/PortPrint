@@ -53,3 +53,9 @@ function App(){
  {!jobs.length&&<article><Inbox/><h3>{query?'Збігів немає':history?'Історія порожня':'Черга порожня'}</h3>{!query&&!history&&'Додайте файл тут або надішліть його боту в Telegram.'}</article>}
  {jobs.map(j=><button key={j.id} className={'row '+(job===j?'selected':'')} onClick={()=>pick(j.id)}><FileText/><div>{j.name}<small>{j.owner==='web'?'Панель':'Telegram'} · {new Date(j.created).toLocaleString('uk-UA')} · {j.pages} стор.</small></div><em>{labels[j.state]}</em></button>)}
  <p>PDF, JPG, PNG, WebP та офісні документи · до 20 МБ і 20 сторінок</p></section>
+ <aside><b><ScanLine/>Перегляд A4</b>
+ {job?<><h3>{job.name}</h3><Sheet key={job.id} job={job}/>
+ <footer>{['pending','queued'].includes(job.state)&&<button disabled={busy} onClick={()=>mutate('/'+job.id+'/cancel','')}>Скасувати</button>}
+ {job.state==='pending'&&<button className="primary" disabled={busy} onClick={()=>mutate('/'+job.id+'/print','')}><Printer/>{data.live?'Друкувати всі':'Тест друку'}</button>}</footer></>:<article><FileText/>210 × 297 мм</article>}</aside></main></>
+}
+createRoot(document.getElementById('root')!).render(<App/>)
