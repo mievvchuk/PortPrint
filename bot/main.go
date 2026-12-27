@@ -26,3 +26,4 @@ func telegram(method string,p Data,out any)error{
  if json.Unmarshal(body,&r)!=nil||!r.OK{return fmt.Errorf("telegram")}
  if out!=nil{return json.Unmarshal(r.Result,out)};return nil
 }
+func say(id,text string){if telegram("sendMessage",Data{"chat_id":id,"text":text},nil)!=nil{fmt.Println("sendMessage failed")}}
