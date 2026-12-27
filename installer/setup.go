@@ -111,7 +111,7 @@ func launch(smoke bool) error {
 func main() {
 	smoke := len(os.Args) == 2 && os.Args[1] == "--smoke"
 	log.SetOutput(os.Stdout)
-	log.Print("PortPrint 1.1.1 - Starting setup. Please keep this window open.")
+	log.Print("PortPrint 1.2.0 - Starting setup. Please keep this window open.")
 	path := filepath.Join(os.TempDir(), "PortPrint-Setup.log")
 	if f, e := os.Create(path); e == nil {
 		defer f.Close()

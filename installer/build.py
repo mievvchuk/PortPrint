@@ -8,6 +8,7 @@ import subprocess
 import tarfile
 import tempfile
 import urllib.request
+import time
 import zipfile
 
 root = Path(__file__).resolve().parents[1]
@@ -45,8 +46,15 @@ with tempfile.TemporaryDirectory() as tmp:
         with (stage / 'node.exe').open('wb') as exe:
             shutil.copyfileobj(tar.extractfile('package/bin/node.exe'), exe)
     archive.unlink()
-    urllib.request.urlretrieve('https://raw.githubusercontent.com/nodejs/node/v'+version+'/LICENSE',
-                               stage / 'NODE-LICENSE.txt')
+    for attempt in range(4):
+        try:
+            urllib.request.urlretrieve('https://raw.githubusercontent.com/nodejs/node/v'+version+'/LICENSE',
+                                       stage / 'NODE-LICENSE.txt')
+            break
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(2 ** attempt)
     run(['go','build','-trimpath','-ldflags=-s -w','-o',str(stage / 'portprint.exe'),'.'],
         cwd='bot', env=target)
     for folder in ['server','scripts','dist']:

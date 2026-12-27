@@ -1,3 +1,4 @@
+import { pairing } from "./pairing.ts";
 import express from "express";
 import multer from "multer";
 import { DatabaseSync } from "node:sqlite";
@@ -119,10 +120,13 @@ export function service(root: string, key: string, send = dispatch) {
       return res.sendStatus(401);
     next();
   });
+  const link = pairing(db, process.env.PORTPRINT_BOT_ID || "local");
+  app.use("/api/pairing", link.router);
   app.get("/api/jobs", (req, res) => {
     const owner = req.get("x-owner");
     res.json({
       printer,
+      pairingId: owner ? undefined : link.activeId(),
       live,
       jobs: list().filter((j) => !owner || owner === j.owner),
     });

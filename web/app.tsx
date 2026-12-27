@@ -15,7 +15,12 @@ import {
 } from "lucide-react";
 import type { Job, State } from "../server/policy.ts";
 import "./style.css";
-type Snapshot = { printer: string; live: boolean; jobs: Job[] };
+type Snapshot = {
+  pairingId?: string;
+  printer: string;
+  live: boolean;
+  jobs: Job[];
+};
 const labels: Record<State, string> = {
   pending: "На розгляді",
   queued: "У черзі",
@@ -27,8 +32,8 @@ const labels: Record<State, string> = {
   simulated: "Тест виконано",
 };
 const active = (j: Job) => ["pending", "queued", "sending"].includes(j.state);
-async function api(path = "", body?: FormData | string) {
-  const response = await fetch("/api/jobs" + path, {
+async function api(path = "", body?: FormData | string, base = "/api/jobs") {
+  const response = await fetch(base + path, {
     method: body === undefined ? "GET" : "POST",
     headers: { Authorization: "Bearer " + sessionStorage.getItem("key") },
     body,
@@ -106,6 +111,11 @@ function Sheet({ job }: { job: Job }) {
   );
 }
 function App() {
+  const [code, showCode] = useState<{
+    code: string;
+    id: string;
+    expires: number;
+  }>();
   const [notice, notify] = useState("");
   const [data, set] = useState<Snapshot>(),
     [id, pick] = useState(""),
@@ -144,7 +154,9 @@ function App() {
       >
         <Printer size={38} />
         <h1>PortPrint</h1>
-        <p>Введіть ключ з інсталятора на цьому ПК.</p>
+        <p>
+          Відкрийте ярлик PortPrint на робочому столі та скопіюйте ключ доступу.
+        </p>
         <input type="password" required name="key" placeholder="Ключ доступу" />
         <button className="primary">Відкрити панель</button>
         <p role="alert">{error}</p>
@@ -185,6 +197,29 @@ function App() {
           {data.printer} · {data.live ? "Друк A4" : "Тестовий режим"}
         </span>
         <button
+          disabled={busy}
+          onClick={async () => {
+            if (
+              data.pairingId &&
+              !confirm("Новий код анулює попередній. Продовжити?")
+            )
+              return;
+            wait(true);
+            warn("");
+            try {
+              const next = await (await api("", "", "/api/pairing")).json();
+              showCode(next);
+              await refresh();
+            } catch (e) {
+              warn((e as Error).message);
+            } finally {
+              wait(false);
+            }
+          }}
+        >
+          Код Telegram
+        </button>
+        <button
           aria-label="Вийти"
           onClick={() => {
             sessionStorage.clear();
@@ -221,6 +256,19 @@ function App() {
               {busy ? "Обробка…" : "Додати файл"}
             </button>
           </div>
+          {code &&
+            (code.id === data.pairingId ? (
+              <div className="pair" role="status">
+                <strong>{code.code}</strong>
+                Надішліть код боту в приватному чаті до{" "}
+                {new Date(code.expires).toLocaleTimeString("uk-UA")}. Лише для
+                одного акаунта.
+              </div>
+            ) : (
+              <p role="status">
+                Код більше не діє. Перевірте підтвердження в Telegram.
+              </p>
+            ))}
           {notice && !history && <p role="status">{notice}</p>}
           {error && <p role="alert">{error}</p>}
           <nav>

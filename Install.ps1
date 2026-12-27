@@ -22,8 +22,13 @@ if (Get-Command go.exe -ErrorAction SilentlyContinue) {
 if (!(Test-Path .\portprint.exe)) { throw 'Install Go 1.24.6+ and rerun' }
 $token = Read-Host 'Telegram bot token from BotFather' -AsSecureString
 if (!$token.Length) { throw 'Token required' }
-$users = (Read-Host 'Trusted numeric Telegram IDs separated by commas (blank for /id only)') -replace '\s',''
-if ($users -and $users -notmatch '^[1-9]\d*(,[1-9]\d*)*$') { throw 'Invalid IDs' }
+$users = ''
+if (Test-Path -LiteralPath 'data/settings.xml') {
+    $previous = Import-Clixml -LiteralPath 'data/settings.xml'
+    if ([Net.NetworkCredential]::new('', $previous.Token).Password.Split(':')[0] -eq [Net.NetworkCredential]::new('', $token).Password.Split(':')[0]) {
+        $users = $previous.Users
+    }
+}
 $null = New-Item -ItemType Directory -Path data -Force
 $key = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
 $mode = if ($Live) { 'live' } else { 'test' }
@@ -51,3 +56,14 @@ $null = Register-ScheduledTask -TaskName PortPrint -Action $action -Trigger $tri
 Start-ScheduledTask -TaskName PortPrint
 Write-Host "PortPrint ($mode) http://127.0.0.1:4317"
 Write-Host "Dashboard key: $key"
+
+for ($i=0; $i -lt 20; $i++) {
+    Start-Sleep 1
+    try {
+        $pair = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:4317/api/pairing' -Headers @{Authorization="Bearer $key"} -TimeoutSec 2
+        Write-Host "Send this single-use code to your bot in a private chat within 10 minutes: $($pair.code)"
+        break
+    } catch {
+        if ($i -eq 19) { throw 'Check server.log and generate a new code in the dashboard.' }
+    }
+}
