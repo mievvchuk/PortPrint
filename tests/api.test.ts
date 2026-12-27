@@ -63,3 +63,8 @@ test('red second page',async()=>{
 })
 test('oversized PDF',async()=>assert.equal((await upload('long.pdf',await document(21))).status,422))
 test('no auto print',()=>assert.equal(calls,0))
+test('duplicate',async()=>{
+ const responses=await Promise.all([post('/'+id+'/print'),post('/'+id+'/print')])
+ assert.deepEqual(responses.map(r=>r.status).sort(),[200,409])
+ await pause(160);assert.equal(calls,1)
+})
