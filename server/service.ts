@@ -23,3 +23,10 @@ async function prepare(dir:string,name:string,bytes:Buffer){
  for(const f of files)if(!/^\d+\.jpg$/.test(f))rmSync(join(dir,f),{recursive:true,force:true})
  return count(readdirSync(dir).length)
 }
+export function service(root:string,key:string,send=dispatch){
+ if(key.length<24)throw Error('APP_KEY too short')
+ mkdirSync(root,{recursive:true})
+ const db=new DatabaseSync(join(root,'history.sqlite'))
+ db.exec('CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,name TEXT,owner TEXT,pages INTEGER,created INTEGER,state TEXT)')
+ const list=()=>db.prepare('SELECT * FROM jobs ORDER BY rowid DESC').all() as unknown as Job[]
+ const folder=(id:string)=>resolve(root,id)
