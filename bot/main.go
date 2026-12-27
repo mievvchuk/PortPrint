@@ -10,3 +10,11 @@ type History struct{Jobs []Job;Live bool}
 const local="http://127.0.0.1:4317/api/jobs"
 var token=os.Getenv("BOT_TOKEN")
 var client=&http.Client{Timeout:110*time.Second}
+func request(method,url,owner,kind string,body io.Reader)([]byte,error){
+ req,e:=http.NewRequest(method,url,body);if e!=nil{return nil,e}
+ if owner!=""{req.Header.Set("Authorization","Bearer "+os.Getenv("APP_KEY"));req.Header.Set("X-Owner",owner)}
+ req.Header.Set("Content-Type",kind)
+ res,e:=client.Do(req);if e!=nil{return nil,e};defer res.Body.Close()
+ if res.StatusCode/100!=2{return nil,fmt.Errorf("status %d",res.StatusCode)}
+ b,e:=io.ReadAll(io.LimitReader(res.Body,20<<20+1));if len(b)>20<<20{return nil,fmt.Errorf("size")};return b,e
+}
