@@ -108,3 +108,12 @@ func handle(u Update){
  if file.ID==""{say(id,"Надішліть PDF, фото або офісний документ до 20 МБ та 20 сторінок. Перевірте A4 і підтвердьте друк. /status — історія");return}
  if submit(id,file)!=nil{say(id,"Не вдалося підготувати перегляд. Перевірте /status, формат, розмір і доступність ПК.")}
 }
+func main(){
+ if token==""||os.Getenv("APP_KEY")==""{panic("missing configuration")}
+ offset:=0
+ for{
+ var updates []Update
+ if telegram("getUpdates",Data{"timeout":30,"offset":offset,"allowed_updates":[]string{"message","callback_query"}},&updates)!=nil{fmt.Println("Polling unavailable");time.Sleep(5*time.Second);continue}
+ for _,u:=range updates{offset=u.ID+1;handle(u)}
+ }
+}
