@@ -26,7 +26,7 @@ async function photo(data:Buffer,dir:string){
 }
 async function pdf(data:Buffer,dir:string){
  const base=resolve('node_modules/pdfjs-dist')+'/'
- const task=getDocument({data:new Uint8Array(data),isEvalSupported:false,maxImageSize:50000000,standardFontDataUrl:base+'standard_fonts/',cMapUrl:base+'cmaps/',cMapPacked:true,wasmUrl:base+'wasm/',stopAtErrors:true})
+ const task=getDocument({data:new Uint8Array(data),maxImageSize:50000000,standardFontDataUrl:base+'standard_fonts/',cMapUrl:base+'cmaps/',cMapPacked:true,wasmUrl:base+'wasm/',stopAtErrors:true})
  const doc=await task.promise
  try{
  for(let i=1;i<=count(doc.numPages);i++)await renderPage(await doc.getPage(i),dir,i)
