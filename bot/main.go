@@ -62,3 +62,7 @@ func preview(id string,j Job,n int)error{
  if os.Getenv("PRINT_MODE")!="live"{caption="ТЕСТ · "+caption}
  _,e=upload("https://api.telegram.org/bot"+token+"/sendPhoto","","photo","a4.jpg",b,map[string]string{"chat_id":id,"reply_markup":keyboard(j,n),"caption":caption});return e
 }
+func history(id string)(History,error){
+ var h History
+ b,e:=request("GET",local,id,"",nil);if e==nil{e=json.Unmarshal(b,&h)};return h,e
+}
