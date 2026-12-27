@@ -5,3 +5,8 @@ export function fit(w:number,h:number){
  return {scale,x:(width-w*scale)/2,y:(height-h*scale)/2}
 }
 export const office=['docx','xlsx','pptx','odt','ods','odp','rtf','txt']
+export function format(name:string){
+ const ext=name.toLowerCase().split('.').pop()!
+ if(!name.includes('.')||![...office,'pdf','png','jpg','jpeg','webp'].includes(ext))throw Error('format')
+ return ext
+}
