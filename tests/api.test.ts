@@ -78,3 +78,12 @@ test('cancel',async()=>{
  assert.equal((await post('/'+j.id+'/cancel')).status,200)
  assert.ok(!existsSync(join(root,j.id)))
 })
+test('restart',()=>{
+ const dir=join(root,'restart')
+ service(dir,key).close()
+ const db=new DatabaseSync(join(dir,'history.sqlite'))
+ db.exec("INSERT INTO jobs VALUES('id','file','web',1,0,'sending')")
+ const next=service(dir,key)
+ assert.equal(db.prepare('select state from jobs').get()?.state,'unknown')
+ next.close();db.close()
+})
