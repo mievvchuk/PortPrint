@@ -5,3 +5,4 @@ test('wide',()=>{const a=fit(1600,900);assert.equal(a.x,margin);assert.equal(2*a
 test('portrait',()=>{const a=fit(500,2000);assert.equal(a.y,margin);assert.equal(2*a.x+a.scale*500,width)})
 test('invalid size',()=>{for(const w of [0,-3,Infinity,NaN])assert.throws(()=>fit(w,100))})
 test('multiple dots',()=>assert.equal(format('архів.2025.PDF'),'pdf'))
+test('bad extension',()=>{for(const s of ['pdf','x.pdf.exe','x.docm','x.svg','x.'])assert.throws(()=>format(s))})
