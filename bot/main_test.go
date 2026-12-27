@@ -8,3 +8,7 @@ func TestGroup(t *testing.T){
  t.Setenv("ALLOWED_IDS","23")
  if allowed("23",User{23,"group"}){t.Fatal("group")}
 }
+func TestMismatch(t *testing.T){
+ t.Setenv("ALLOWED_IDS","23")
+ if allowed("23",User{24,"private"}){t.Fatal("chat")}
+}
