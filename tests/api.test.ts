@@ -61,3 +61,4 @@ test('red second page',async()=>{
  const pixel=await img.extract({left:827,top:1169,width:1,height:1}).raw().toBuffer()
  assert.ok(pixel[0]!>245&&pixel[1]!<10)
 })
+test('oversized PDF',async()=>assert.equal((await upload('long.pdf',await document(21))).status,422))
