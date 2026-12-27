@@ -7,3 +7,4 @@ test('invalid size',()=>{for(const w of [0,-3,Infinity,NaN])assert.throws(()=>fi
 test('multiple dots',()=>assert.equal(format('архів.2025.PDF'),'pdf'))
 test('bad extension',()=>{for(const s of ['pdf','x.pdf.exe','x.docm','x.svg','x.'])assert.throws(()=>format(s))})
 test('limits',()=>{for(const n of [1,20])assert.equal(count(n),n);for(const n of [0,21,1.2])assert.throws(()=>count(n))})
+test('paths',()=>{for(const n of ['../1','1.0','01','-1','0','5'])assert.equal(pageIndex(n,4),0);assert.equal(pageIndex('4',4),4)})
