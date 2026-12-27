@@ -27,3 +27,8 @@ function upload(name:string,data:Uint8Array){
 }
 test('unsupported',async()=>assert.equal((await upload('bad.exe',Buffer.from('bad'))).status,422))
 test('corrupt',async()=>assert.equal((await upload('bad.png',Buffer.from('bad'))).status,422))
+test('png',async()=>{
+ const b=await sharp({create:{width:32,height:12,channels:4,background:'#ff000080'}}).png().toBuffer()
+ const r=await upload('Звіт.png',b);assert.equal(r.status,201)
+ const j=await r.json();assert.equal(j.name,'Звіт.png');assert.equal(j.state,'pending');id=j.id
+})
