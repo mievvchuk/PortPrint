@@ -33,3 +33,12 @@ test('png',async()=>{
  const j=await r.json();assert.equal(j.name,'Звіт.png');assert.equal(j.state,'pending');id=j.id
 })
 test('cleanup',()=>assert.ok(!existsSync(join(root,id,'source.png'))))
+async function sheet(job:string,n:number){
+ const r=await fetch(url+'/'+job+'/'+n,{headers});assert.equal(r.status,200)
+ return sharp(Buffer.from(await r.arrayBuffer()))
+}
+test('sheet',async()=>{
+ const img=await sheet(id,1);const m=await img.metadata()
+ assert.equal(m.width,1654);assert.equal(m.height,2339)
+ assert.deepEqual([...await img.extract({top:0,left:0,width:1,height:1}).raw().toBuffer()],[255,255,255])
+})
