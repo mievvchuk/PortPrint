@@ -8,3 +8,11 @@ npm.cmd ci
 if ($LASTEXITCODE) { throw 'npm ci failed' }
 npm.cmd run build
 if ($LASTEXITCODE) { throw 'Build failed' }
+if (Get-Command go.exe -ErrorAction SilentlyContinue) {
+    Push-Location bot
+    try {
+        go.exe build -o ..\portprint.exe .
+        if ($LASTEXITCODE) { throw 'Go build failed' }
+    } finally { Pop-Location }
+}
+if (!(Test-Path .\portprint.exe)) { throw 'Install Go 1.24.6+ and rerun' }
