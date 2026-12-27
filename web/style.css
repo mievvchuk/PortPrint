@@ -224,3 +224,38 @@ form button {
 header {
   flex-wrap: wrap;
 }
+.layout {
+  border: 0;
+  margin: 0 0 15px;
+  padding: 0;
+  min-width: 0;
+}
+.layout legend {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.layout select,
+.layout input {
+  padding: 9px;
+  border: 1px solid #bbcad1;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  width: 100%;
+}
+.layout div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.layout input {
+  width: 64px;
+}
+.layout button {
+  background: #e0eeef;
+  color: #075d50;
+}
