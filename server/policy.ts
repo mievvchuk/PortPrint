@@ -16,3 +16,8 @@ export function count(n:number){
 }
 export type State='pending'|'queued'|'sending'|'sent'|'failed'|'cancelled'|'simulated'|'unknown'
 export type Job={id:string,name:string,owner:string,pages:number,created:number,state:State}
+export function change(state:State,action:string):State|null{
+ if(state==='pending'&&action==='print')return 'queued'
+ if(['pending','queued'].includes(state)&&action==='cancel')return 'cancelled'
+ return null
+}
