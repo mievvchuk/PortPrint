@@ -75,3 +75,13 @@ export function service(root:string,key:string,send=dispatch){
  const name=Buffer.from(req.file.originalname,'latin1').toString('utf8')
  const id=randomUUID()
  converting=true
+ try{
+ const pages=await prepare(folder(id),name,req.file.buffer)
+ const job:Job={id,name,owner:req.get('x-owner')||'web',pages,created:Date.now(),state:'pending'}
+ db.prepare('INSERT INTO jobs VALUES(?,?,?,?,?,?)').run(id,name,job.owner,pages,job.created,job.state)
+ res.status(201).json(job)
+ }catch{
+ rmSync(folder(id),{recursive:true,force:true})
+ res.sendStatus(422)
+ }finally{converting=false}
+ })
