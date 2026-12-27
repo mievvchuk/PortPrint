@@ -43,3 +43,7 @@ if ($AtLogon) {
     $password = Read-Host "Windows password for $user (not PIN), used by Task Scheduler" -AsSecureString
     $auth = @{User=$user;Password=[Net.NetworkCredential]::new('', $password).Password}
 }
+$null = Register-ScheduledTask -TaskName PortPrint -Action $action -Trigger $trigger -Settings $options @auth -Force
+Start-ScheduledTask -TaskName PortPrint
+Write-Host "PortPrint ($mode) http://127.0.0.1:4317"
+Write-Host "Dashboard key: $key"
