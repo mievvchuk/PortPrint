@@ -58,3 +58,8 @@ export function service(root:string,key:string,send=dispatch){
  if(req.get('origin')&&req.get('origin')!=='http://'+req.get('host'))return res.sendStatus(403)
  next()
  })
+ app.use(express.static('dist'))
+ app.use('/api',(req,res,next)=>{
+ if(req.get('authorization')!=='Bearer '+key)return res.sendStatus(401)
+ next()
+ })
