@@ -31,3 +31,7 @@ $mode = if ($Live) { 'live' } else { 'test' }
     Mode=$mode
     Printer=$Printer
 } | Export-Clixml -LiteralPath 'data/settings.xml'
+$script = Join-Path $PSScriptRoot 'scripts\run.ps1'
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $script + '"') -WorkingDirectory $PSScriptRoot
+$options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 10 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
+$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
