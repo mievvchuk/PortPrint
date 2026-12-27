@@ -26,3 +26,9 @@ function Sheet({job}:{job:Job}){
 function App(){
  const [data,set]=useState<Snapshot>(),[id,pick]=useState(''),[history,tab]=useState(false),[query,search]=useState(''),[error,warn]=useState(''),[busy,wait]=useState(false)
  const input=useRef<HTMLInputElement>(null)
+ async function refresh(){
+ try{set(await (await api()).json())}catch(e){if(!sessionStorage.getItem('key'))set(undefined);warn((e as Error).message)}
+ }
+ useEffect(()=>{if(sessionStorage.key&&sessionStorage.getItem('key'))void refresh()
+ const timer=setInterval(()=>{if(sessionStorage.getItem('key'))void refresh()},4000)
+ return ()=>clearInterval(timer)},[])
