@@ -106,3 +106,10 @@ export function service(root:string,key:string,send=dispatch){
  res.json({...j,state})
  setImmediate(pump)
  })
+ const errors:express.ErrorRequestHandler=(err,req,res,next)=>{
+ if(res.headersSent)return next(err)
+ res.sendStatus(err instanceof multer.MulterError?413:err.status===404?404:500)
+ }
+ app.use(errors)
+ return {app,start(){prune();void pump()},close(){clearInterval(timer);db.close()}}
+}
