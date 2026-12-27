@@ -20,3 +20,11 @@ try {
             break
         } catch { if ($i -eq 29) { throw } }
     }
+    $env:BOT_TOKEN = Unwrap-Secret $settings.Token
+    $botProcess = Start-Process -FilePath '.\portprint.exe' -NoNewWindow -PassThru -RedirectStandardOutput 'data/bot.log'
+    while (!$nodeProcess.HasExited -and !$botProcess.HasExited) { Start-Sleep 5 }
+    throw 'PortPrint process stopped'
+} finally {
+    if ($botProcess -and !$botProcess.HasExited) { $botProcess.Kill() }
+    if (!$nodeProcess.HasExited) { $nodeProcess.Kill() }
+}
