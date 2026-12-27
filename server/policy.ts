@@ -14,3 +14,5 @@ export function count(n:number){
  if(!Number.isInteger(n)||n<1||n>20)throw Error('pages')
  return n
 }
+export type State='pending'|'queued'|'sending'|'sent'|'failed'|'cancelled'|'simulated'|'unknown'
+export type Job={id:string,name:string,owner:string,pages:number,created:number,state:State}
