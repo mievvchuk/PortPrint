@@ -43,3 +43,5 @@ test('sheet',async()=>{
  assert.deepEqual([...await img.extract({top:0,left:0,width:1,height:1}).raw().toBuffer()],[255,255,255])
 })
 test('out of range',async()=>assert.equal((await fetch(url+'/'+id+'/2',{headers})).status,404))
+const stranger={...headers,'x-owner':'2'}
+test('history scope',async()=>assert.deepEqual((await(await fetch(url,{headers:stranger})).json()).jobs,[]))
