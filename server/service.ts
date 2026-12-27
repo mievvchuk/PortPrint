@@ -67,3 +67,11 @@ export function service(root:string,key:string,send=dispatch){
  const owner=req.get('x-owner')
  res.json({printer,live,jobs:list().filter(j=>!owner||owner===j.owner)})
  })
+ const upload=multer({limits:{fileSize:20*1024*1024,files:1,fields:0}})
+ let converting=false
+ app.post('/api/jobs',upload.single('file'),async(req,res)=>{
+ if(converting)return res.sendStatus(429)
+ if(!req.file?.size)return res.sendStatus(400)
+ const name=Buffer.from(req.file.originalname,'latin1').toString('utf8')
+ const id=randomUUID()
+ converting=true
