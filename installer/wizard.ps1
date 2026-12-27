@@ -66,6 +66,8 @@ function Wait-Server($process,$key) {
 }
 function Test-Package {
     $root = $PSScriptRoot
+    Set-Location -LiteralPath $root
+    New-Launcher (Join-Path $root "test.lnk") "panel.ps1"
     $secret = '123:' + ('z' * 35)
     Check-Input $secret '123,456' 'Test'
     $key = Save-Settings $secret '123,456' 'Test' ''
@@ -93,6 +95,11 @@ function Install-HomePrint {
     Check-Input $secret $ids $printer
     Show-ProgressText 'Перевіряємо токен у Telegram…'
     $name = Test-Telegram $secret
+    $device = New-Object Drawing.Printing.PrinterSettings
+    $device.PrinterName = $printer
+    if (!$device.IsValid -or !($device.PaperSizes | Where-Object Kind -eq 'A4')) {
+        throw 'Для обраного принтера потрібен драйвер Windows із підтримкою A4.'
+    }
     $legacy = Get-ScheduledTask -TaskName PortPrint -ErrorAction SilentlyContinue
     if ($legacy -and $legacy.State -ne 'Disabled') {
         throw 'Знайдено стару версію. У Планувальнику завдань зупиніть і вимкніть завдання PortPrint, потім повторіть.'
@@ -202,7 +209,7 @@ $button.Add_Click({
         [void][Windows.Forms.MessageBox]::Show("Відкрийте @$name у Telegram та надішліть /start. Надішліть файл і підтвердьте друк після перегляду A4.`n`nЯрлик PortPrint на робочому столі відкриває панель. Сервіс автоматично запускається після входу у Windows.", 'PortPrint встановлено')
         $form.Close()
     } catch {
-        Show-ProgressText 'Встановлення не завершено.'
+        $status.Text = 'Встановлення не завершено.'
         [void][Windows.Forms.MessageBox]::Show($_.Exception.Message, 'PortPrint')
         $tokenBox.Enabled = $idBox.Enabled = $printers.Enabled = $true
         $button.Enabled = $true
