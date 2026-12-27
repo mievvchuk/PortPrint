@@ -42,3 +42,4 @@ function App(){
  try{const j:Job=await(await api(path,body)).json();pick(j.id);tab(!active(j));search('');await refresh()}
  catch(e){warn((e as Error).message)}finally{wait(false)}
  }
+ return <><header><b><Printer/>PortPrint</b><span>{data.printer} · {data.live?'Друк A4':'Тестовий режим'}</span><button aria-label="Вийти" onClick={()=>{sessionStorage.clear();location.reload()}}><LogOut/></button></header>
