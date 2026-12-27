@@ -208,3 +208,19 @@ form button {
     padding: 11px;
   }
 }
+.pair {
+  background: #e0eeef;
+  color: #14463f;
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+.pair strong {
+  display: block;
+  font-size: 26px;
+  letter-spacing: 4px;
+  margin-bottom: 6px;
+}
+header {
+  flex-wrap: wrap;
+}

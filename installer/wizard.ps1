@@ -15,9 +15,8 @@ $psExe = Join-Path $PSHOME 'powershell.exe'
 function Show-ProgressText($message) {
     $Work.Message = $message
 }
-function Check-Input($secret, $ids, $printer) {
+function Check-Input($secret, $printer) {
     if ($secret -cnotmatch '^[0-9]+:[A-Za-z0-9_-]{20,}$') { throw 'Перевірте формат токена від BotFather.' }
-    if ($ids -notmatch '^[1-9][0-9]{0,15}(,[1-9][0-9]{0,15})*$') { throw 'Введіть числовий Telegram ID. Кілька ID розділіть комами.' }
     if (!$printer) { throw 'Оберіть принтер. Якщо список порожній, перевірте драйвер і перезапустіть майстер.' }
 }
 function Test-Telegram($secret) {
@@ -64,12 +63,17 @@ function Wait-Server($process,$key) {
     }
     throw 'Сервер не запустився. Перевірте порт 4317 і файл data\server.log.'
 }
+function New-PairingCode($key) {
+    $result = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:4317/api/pairing' -Headers @{ Authorization = "Bearer $key" } -TimeoutSec 5
+    if ($result.code -notmatch '^[0-9]{6}$') { throw 'Не вдалося створити код.' }
+    return $result.code
+}
 function Test-Package {
     $root = $PSScriptRoot
     Set-Location -LiteralPath $root
     New-Launcher (Join-Path $root "test.lnk") "panel.ps1"
     $secret = '123:' + ('z' * 35)
-    Check-Input $secret '123,456' 'Test'
+    Check-Input $secret 'Test'
     $key = Save-Settings $secret '123,456' 'Test' ''
     $cfg = Import-Clixml -LiteralPath "$root\data\settings.xml"
     if ([Net.NetworkCredential]::new('', $cfg.Token).Password -ne $secret) { throw 'DPAPI failure' }
@@ -79,6 +83,10 @@ function Test-Package {
     $node = Start-Process -FilePath $cfg.Node -WorkingDirectory $root -ArgumentList 'server/main.ts' -PassThru -NoNewWindow
     try {
         Wait-Server $node $key
+        $testCode = New-PairingCode $key
+        $headers = @{Authorization="Bearer $key"; 'X-Owner'='987654321'}
+        $null = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:4317/api/pairing/claim' -Headers $headers -ContentType 'text/plain' -Body $testCode
+        $null = Invoke-RestMethod -Uri 'http://127.0.0.1:4317/api/pairing/access' -Headers $headers
         $folder = Join-Path $root 'sample'
         $null = New-Item -ItemType Directory -Path $folder
         $bitmap = New-Object Drawing.Bitmap(80,80)
@@ -90,9 +98,15 @@ function Test-Package {
 }
 function Install-HomePrint {
     $secret = $Work.Token
-    $ids = $Work.Users
+    $ids = ''
+    $path = Join-Path $root 'data\settings.xml'
+    if (Test-Path -LiteralPath $path) {
+        $previous = Import-Clixml -LiteralPath $path
+        $oldToken = [Net.NetworkCredential]::new('', $previous.Token).Password
+        if ($oldToken.Split(':')[0] -eq $secret.Split(':')[0]) { $ids = $previous.Users }
+    }
     $printer = $Work.Printer
-    Check-Input $secret $ids $printer
+    Check-Input $secret $printer
     Show-ProgressText 'Перевіряємо токен у Telegram…'
     $name = Test-Telegram $secret
     $device = New-Object Drawing.Printing.PrinterSettings
@@ -126,6 +140,7 @@ function Install-HomePrint {
     if ($run.HasExited -or !(Get-Process -Name portprint -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$root\portprint.exe" })) { throw 'Не вдалося запустити Telegram-бота.' }
     New-Launcher $startup 'scripts\run.ps1'
     New-Launcher $desktop 'panel.ps1'
+    $Work.Code = New-PairingCode $key
     $Work.Bot = $name
 }
 
@@ -139,7 +154,6 @@ if ($Work) {
 function Start-Worker {
     $state = [hashtable]::Synchronized(@{
         Token = $tokenBox.Text.Trim()
-        Users = ($idBox.Text -replace '\s','')
         Printer = $printers.SelectedItem
         Message = 'Підготовка…'
     })
@@ -156,7 +170,7 @@ function Start-Worker {
         if ($Smoke -and !$state.Passed) { throw ('Smoke test failed: ' + $state.Failure + $job.Streams.Error) }
         if ($state.Failure) { throw $state.Failure }
         if (!$Smoke -and !$state.Bot) { throw 'Не вдалося запустити інсталятор.' }
-        return $state.Bot
+        return $state
     } finally { $job.Dispose() }
 }
 
@@ -181,11 +195,10 @@ $heading.ForeColor = [Drawing.Color]::FromArgb(8,111,95)
 $null = Add-Field Label 'Токен бота від @BotFather' 82 24
 $tokenBox = Add-Field TextBox '' 107 32
 $tokenBox.UseSystemPasswordChar = $true
-$null = Add-Field Label 'Ваш Telegram ID  ·  кілька номерів через кому' 154 25
-$idBox = Add-Field TextBox '' 180 32
-$null = Add-Field Label 'Принтер для друку на A4' 228 24
-$printers = Add-Field ComboBox '' 254 32
+$null = Add-Field Label 'Принтер для друку на A4' 154 24
+$printers = Add-Field ComboBox '' 180 32
 $printers.DropDownStyle = 'DropDownList'
+$null = Add-Field Label 'Після встановлення буде показано одноразовий код. Надішліть його своєму боту в Telegram для підключення.' 232 68
 $null = Add-Field Label 'Друк лише після підтвердження. Автозапуск після входу у Windows. За потреби встановимо LibreOffice та Visual C++.' 304 68
 $status = Add-Field Label 'Для перевірки токена потрібен інтернет.' 375 61
 $status.ForeColor = [Drawing.Color]::DarkSlateGray
@@ -195,22 +208,22 @@ $button.BackColor = $heading.ForeColor
 $button.ForeColor = [Drawing.Color]::White
 $form.AcceptButton = $button
 $button.Add_Click({
-    $tokenBox.Enabled = $idBox.Enabled = $printers.Enabled = $false
+    $tokenBox.Enabled = $printers.Enabled = $false
     $button.Enabled = $false
     $form.ControlBox = $false
     try {
-        $name = Start-Worker
-        [void][Windows.Forms.MessageBox]::Show("Відкрийте @$name у Telegram та надішліть /start. Надішліть файл і підтвердьте друк після перегляду A4.`n`nЯрлик PortPrint на робочому столі відкриває панель. Сервіс автоматично запускається після входу у Windows.", 'PortPrint встановлено')
+        $pair = Start-Worker
+        [void][Windows.Forms.MessageBox]::Show("Відкрийте @$($pair.Bot) у Telegram, натисніть «Старт» і надішліть ці шість цифр окремим повідомленням у приватному чаті.`n`n          $($pair.Code)`n`nКод діє 10 хвилин для одного акаунта. Не передавайте його іншим. Якщо ви вже підключені, повторна прив’язка не потрібна.`n`nНовий код можна створити в панелі через ярлик PortPrint на робочому столі.", 'PortPrint встановлено')
         $form.Close()
     } catch {
         $status.Text = 'Встановлення не завершено.'
         [void][Windows.Forms.MessageBox]::Show($_.Exception.Message, 'PortPrint')
-        $tokenBox.Enabled = $idBox.Enabled = $printers.Enabled = $true
+        $tokenBox.Enabled = $printers.Enabled = $true
         $button.Enabled = $true
         $form.ControlBox = $true
     }
 })
-if ($Smoke) { Start-Worker } else {
+if ($Smoke) { $null = Start-Worker } else {
     $button.Enabled = $false
     $status.Text = 'Шукаємо принтери Windows…'
     $timer = New-Object Windows.Forms.Timer

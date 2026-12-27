@@ -6,6 +6,7 @@ function Unwrap-Secret($secret) {
 }
 $env:APP_KEY = Unwrap-Secret $settings.Key
 $env:ALLOWED_IDS = $settings.Users
+$env:PORTPRINT_BOT_ID = (Unwrap-Secret $settings.Token).Split(':')[0]
 $env:PRINT_MODE = $settings.Mode
 $env:PRINTER_NAME = $settings.Printer
 if ($settings.Office) { $env:OFFICE = $settings.Office }
