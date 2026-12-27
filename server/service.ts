@@ -13,3 +13,13 @@ export const live=process.env.PRINT_MODE==='live'
 async function dispatch(dir:string,pages:number){
  if(live)await run('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',resolve('scripts/print.ps1'),dir,String(pages),printer],{windowsHide:true,timeout:180000})
 }
+async function prepare(dir:string,name:string,bytes:Buffer){
+ const ext=format(name)
+ mkdirSync(dir)
+ writeFileSync(join(dir,'source.'+ext),bytes)
+ const {BOT_TOKEN,APP_KEY,...env}=process.env
+ await run(process.execPath,['--max-old-space-size=512','server/render.ts',dir,ext],{timeout:90000,windowsHide:true,env})
+ const files=readdirSync(dir)
+ for(const f of files)if(!/^\d+\.jpg$/.test(f))rmSync(join(dir,f),{recursive:true,force:true})
+ return count(readdirSync(dir).length)
+}
