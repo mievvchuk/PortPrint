@@ -10,3 +10,7 @@ export function format(name:string){
  if(!name.includes('.')||![...office,'pdf','png','jpg','jpeg','webp'].includes(ext))throw Error('format')
  return ext
 }
+export function count(n:number){
+ if(!Number.isInteger(n)||n<1||n>20)throw Error('pages')
+ return n
+}
