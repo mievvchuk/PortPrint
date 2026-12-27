@@ -50,3 +50,7 @@ function convert(dir:string,ext:string){
  ['-env:UserInstallation='+pathToFileURL(join(dir,'profile')).href,'--headless','--convert-to','pdf','--outdir',dir,join(dir,'source.'+ext)],{timeout:45000,windowsHide:true})
  return readFileSync(join(dir,'source.pdf'))
 }
+const [, ,dir,ext]=process.argv
+const data=office.includes(ext)?convert(dir!,ext!):readFileSync(join(dir!,'source.'+ext))
+if(office.includes(ext!)||ext==='pdf')await pdf(data,dir!)
+else await photo(data,dir!)
