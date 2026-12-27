@@ -32,3 +32,4 @@ test('png',async()=>{
  const r=await upload('Звіт.png',b);assert.equal(r.status,201)
  const j=await r.json();assert.equal(j.name,'Звіт.png');assert.equal(j.state,'pending');id=j.id
 })
+test('cleanup',()=>assert.ok(!existsSync(join(root,id,'source.png'))))
