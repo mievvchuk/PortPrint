@@ -136,6 +136,48 @@ test("red second page", async () => {
 });
 test("oversized PDF", async () =>
   assert.equal((await upload("long.pdf", await document(21))).status, 422));
+test("modify and restore A4 photo without changing the original aspect by default", async () => {
+  const original = await (await sheet(id, 1)).toBuffer();
+  const edit = (m: string) => post("/" + id + "/layout/" + m);
+  const pixel = async (x: number, y: number) => [
+    ...(await (
+      await sheet(id, 1)
+    )
+      .extract({ left: x, top: y, width: 1, height: 1 })
+      .raw()
+      .toBuffer()),
+  ];
+  assert.equal(
+    (
+      await fetch(url + "/" + id + "/layout/cover", {
+        method: "POST",
+        headers: stranger,
+      })
+    ).status,
+    404,
+  );
+  assert.equal((await edit("m191x100")).status, 400);
+  assert.equal((await edit("m100x278")).status, 400);
+  assert.equal((await edit("unknown")).status, 400);
+  assert.equal((await post("/" + other + "/layout/cover")).status, 409);
+  assert.equal((await edit("cover")).status, 200);
+  assert.ok((await pixel(827, 160))[1] < 170);
+  assert.equal((await post("/" + id + "/print?layout=fit")).status, 409);
+  assert.equal(
+    (await fetch(url + "/" + id + "/1?layout=fit", { headers })).status,
+    409,
+  );
+  assert.equal((await edit("fill")).status, 200);
+  assert.equal((await edit("m100x150")).status, 200);
+  assert.ok((await pixel(440, 590))[1] < 170);
+  assert.ok((await pixel(420, 590))[1] > 245);
+  assert.ok((await pixel(827, 570))[1] > 245);
+  assert.equal((await edit("m190x277")).status, 200);
+  assert.equal((await edit("1x1")).status, 200);
+  assert.ok((await pixel(827, 160))[1] > 245);
+  assert.equal((await edit("fit")).status, 200);
+  assert.deepEqual(await (await sheet(id, 1)).toBuffer(), original);
+});
 test("no auto print", () => assert.equal(calls, 0));
 test("duplicate", async () => {
   const responses = await Promise.all([
@@ -145,6 +187,8 @@ test("duplicate", async () => {
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409]);
   await pause(160);
   assert.equal(calls, 1);
+  assert.ok(!existsSync(join(root, id, "photo.png")));
+  assert.equal((await post("/" + id + "/layout/cover")).status, 409);
 });
 test("uncertain", async () => {
   await post("/" + other + "/print");
@@ -162,7 +206,7 @@ test("restart", () => {
   const dir = join(root, "restart");
   service(dir, key).close();
   const db = new DatabaseSync(join(dir, "history.sqlite"));
-  db.exec("INSERT INTO jobs VALUES('id','file','web',1,0,'sending')");
+  db.exec("INSERT INTO jobs VALUES('id','file','web',1,0,'sending',NULL)");
   const next = service(dir, key);
   assert.equal(db.prepare("select state from jobs").get()?.state, "unknown");
   next.close();

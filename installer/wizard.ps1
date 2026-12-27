@@ -32,8 +32,13 @@ function Test-Telegram($secret) {
 function New-Launcher($file, $scriptFile) {
     $shell = New-Object -ComObject WScript.Shell
     $link = $shell.CreateShortcut($file)
+    if ($scriptFile -eq 'portprint.exe') {
+        $link.TargetPath = Join-Path $root $scriptFile
+        $link.Arguments = '--service'
+    } else {
     $link.TargetPath = $psExe
     $link.Arguments = '-NoProfile -NonInteractive -STA -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + (Join-Path $root $scriptFile) + '"'
+    }
     $link.WorkingDirectory = $root
     $link.Save()
 }
@@ -80,9 +85,14 @@ function Test-Package {
     $env:APP_KEY = $key
     $env:PRINT_MODE = 'test'
     $env:DATA_DIR = Join-Path $root 'data'
-    $node = Start-Process -FilePath $cfg.Node -WorkingDirectory $root -ArgumentList 'server/main.ts' -PassThru -NoNewWindow
+    New-Launcher (Join-Path $root 'startup.lnk') 'portprint.exe'
+    $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $root 'startup.lnk'))
+    if ($shortcut.Arguments -ne '--service' -or $shortcut.TargetPath -ne "$root\portprint.exe") { throw 'Bad startup shortcut' }
+    $node = Start-Process -FilePath $shortcut.TargetPath -WorkingDirectory $root -ArgumentList '--check-service' -PassThru
     try {
         Wait-Server $node $key
+        $node.Refresh()
+        if ($node.MainWindowHandle -ne 0) { throw 'Unexpected server window' }
         $testCode = New-PairingCode $key
         $headers = @{Authorization="Bearer $key"; 'X-Owner'='987654321'}
         $null = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:4317/api/pairing/claim' -Headers $headers -ContentType 'text/plain' -Body $testCode
@@ -94,7 +104,10 @@ function Test-Package {
         $bitmap.Dispose()
         & $cfg.Node server/render.ts $folder png
         if ($LASTEXITCODE -or !(Test-Path "$folder\1.jpg")) { throw 'Render failed' }
-    } finally { if (!$node.HasExited) { $node.Kill(); $node.WaitForExit() } }
+    } finally {
+        $null = New-Item -ItemType File -Path "$root\data\stop.flag" -Force
+        if (!$node.WaitForExit(10000)) { throw 'Background process failed to stop' }
+    }
 }
 function Install-HomePrint {
     $secret = $Work.Token
@@ -133,12 +146,11 @@ function Install-HomePrint {
     }
     $key = Save-Settings $secret $ids $printer (Find-Office)
     Show-ProgressText 'Перевіряємо локальний сервер і запуск бота…'
-    $arguments = '-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $root + '\scripts\run.ps1"'
-    $run = Start-Process -FilePath $psExe -ArgumentList $arguments -WorkingDirectory $root -PassThru
+    $run = Start-Process -FilePath (Join-Path $root 'portprint.exe') -ArgumentList '--service' -WorkingDirectory $root -PassThru
     Wait-Server $run $key
     Start-Sleep 2
     if ($run.HasExited -or !(Get-Process -Name portprint -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$root\portprint.exe" })) { throw 'Не вдалося запустити Telegram-бота.' }
-    New-Launcher $startup 'scripts\run.ps1'
+    New-Launcher $startup 'portprint.exe'
     New-Launcher $desktop 'panel.ps1'
     $Work.Code = New-PairingCode $key
     $Work.Bot = $name

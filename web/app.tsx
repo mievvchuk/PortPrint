@@ -1,3 +1,4 @@
+import { Layout } from "./Layout.tsx";
 import { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -56,14 +57,17 @@ async function api(path = "", body?: FormData | string, base = "/api/jobs") {
     );
   return response;
 }
-function Sheet({ job }: { job: Job }) {
+function layoutQuery(job: Job) {
+  return job.layout ? "?layout=" + job.layout : "";
+}
+function Sheet({ job, ready }: { job: Job; ready: (id: string) => void }) {
   const [page, set] = useState(1),
     [url, show] = useState("");
   useEffect(() => {
     let current = true,
       link = "";
     show("");
-    api("/" + job.id + "/" + page)
+    api("/" + job.id + "/" + page + layoutQuery(job))
       .then((r) => r.blob())
       .then((b) => {
         if (current) {
@@ -78,12 +82,16 @@ function Sheet({ job }: { job: Job }) {
       current = false;
       URL.revokeObjectURL(link);
     };
-  }, [page, job.id, job.state]);
+  }, [page, job.id, job.state, job.layout]);
   return (
     <>
       <div className="paper">
         {url && url !== "error" ? (
-          <img src={url} alt={"Аркуш " + page} />
+          <img
+            onLoad={() => ready(job.id + job.layout)}
+            src={url}
+            alt={"Аркуш " + page}
+          />
         ) : url ? (
           "Перегляд недоступний"
         ) : (
@@ -116,6 +124,7 @@ function App() {
     id: string;
     expires: number;
   }>();
+  const [seen, ready] = useState("");
   const [notice, notify] = useState("");
   const [data, set] = useState<Snapshot>(),
     [id, pick] = useState(""),
@@ -174,7 +183,7 @@ function App() {
     notify("");
     try {
       const j: Job = await (await api(path, body)).json();
-      if (path.endsWith("print"))
+      if (path.split("?")[0].endsWith("print"))
         notify("Завдання прийнято. Результат з’явиться в історії.");
       pick(j.id);
       tab(!active(j));
@@ -343,7 +352,19 @@ function App() {
           {job ? (
             <>
               <h3>{job.name}</h3>
-              <Sheet key={job.id} job={job} />
+              {job.state === "pending" && job.layout && (
+                <Layout
+                  key={job.id + job.layout}
+                  mode={job.layout}
+                  busy={busy}
+                  apply={(m) => mutate("/" + job.id + "/layout/" + m, "")}
+                />
+              )}
+              <Sheet
+                key={"sheet-" + job.id + job.layout}
+                job={job}
+                ready={ready}
+              />
               <footer>
                 {["pending", "queued"].includes(job.state) && (
                   <button
@@ -356,8 +377,12 @@ function App() {
                 {job.state === "pending" && (
                   <button
                     className="primary"
-                    disabled={busy}
-                    onClick={() => mutate("/" + job.id + "/print", "")}
+                    disabled={
+                      busy || (!!job.layout && seen !== job.id + job.layout)
+                    }
+                    onClick={() =>
+                      mutate("/" + job.id + "/print" + layoutQuery(job), "")
+                    }
                   >
                     <Printer />
                     {data.live ? "Друкувати всі" : "Тест друку"}

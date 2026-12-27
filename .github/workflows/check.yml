@@ -3,7 +3,7 @@ on:
   pull_request:
   workflow_dispatch:
   push:
-    tags: ["v1.2.0"]
+    tags: ["v1.3.0"]
 permissions:
   contents: read
 jobs:
@@ -48,7 +48,7 @@ jobs:
           path: PortPrint-Setup.exe
           if-no-files-found: error
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.2.0'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.3.0'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
@@ -63,4 +63,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum PortPrint-Setup.exe > PortPrint-Setup.sha256
-          gh release create v1.2.0 --verify-tag --latest --title 'PortPrint 1.2.0 — Прив’язка через одноразовий код' --notes 'Введіть токен бота, виберіть принтер і надішліть шість цифр із майстра боту в приватному чаті. Код діє 10 хвилин для одного акаунта. Новий код доступний у панелі через кнопку «Код Telegram». Доступ зберігається після перезапуску. Windows 10/11 x64. Інсталятор без цифрового підпису.' PortPrint-Setup.exe PortPrint-Setup.sha256
+          gh release create v1.3.0 --verify-tag --latest --title 'PortPrint 1.3.0 — Пропорції фото та фоновий запуск' --notes 'Надішліть нове фото й натисніть «Пропорції» в Telegram або відкрийте фото в панелі. Можна вписати фото повністю, заповнити область друку, розтягнути зображення, вибрати співвідношення сторін або ввести розмір у мм. Після перевірки A4 підтвердьте друк. Сервер запускається без постійного вікна PowerShell. Для оновлення дочекайтеся порожньої черги й запустіть EXE з тим самим токеном. Windows 10/11 x64. Інсталятор без цифрового підпису.' PortPrint-Setup.exe PortPrint-Setup.sha256

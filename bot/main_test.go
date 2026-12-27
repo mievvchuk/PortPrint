@@ -107,3 +107,28 @@ func TestPrivatePairing(t *testing.T) {
 		t.Fatal("single grant")
 	}
 }
+
+func TestPhotoOptions(t *testing.T) {
+	j := Job{ID: strings.Repeat("b", 36), Pages: 1, Layout: "m190x277"}
+	if !strings.Contains(keyboard(j, 1), "confirm/"+j.ID+"/m190x277") || !strings.Contains(keyboard(j, 1), "Пропорції") {
+		t.Fatal("photo controls")
+	}
+	for _, row := range layoutMenu(j.ID)["inline_keyboard"].([][]Data) {
+		for _, b := range row {
+			payload := b["callback_data"].(string)
+			if len(payload) > 64 || !layoutAction.MatchString(payload) {
+				t.Fatal(payload)
+			}
+		}
+	}
+	for _, s := range []string{"100x150", "100 х 150", "100×150"} {
+		if customSize(s) != "m100x150" {
+			t.Fatal(s)
+		}
+	}
+	for _, s := range []string{"191x100", "1x278", "0x5", "x/../"} {
+		if customSize(s) != "" {
+			t.Fatal(s)
+		}
+	}
+}

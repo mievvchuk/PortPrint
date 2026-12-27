@@ -24,11 +24,13 @@ type File struct {
 	Size int    `json:"file_size"`
 }
 type Message struct {
-	Chat     User
-	From     User
-	Text     string
-	Document File
-	Photo    []File
+	MessageID int      `json:"message_id"`
+	Reply     *Message `json:"reply_to_message"`
+	Chat      User
+	From      User
+	Text      string
+	Document  File
+	Photo     []File
 }
 type Callback struct {
 	ID, Data string
@@ -41,8 +43,8 @@ type Update struct {
 	Query   Callback `json:"callback_query"`
 }
 type Job struct {
-	ID, Name, State string
-	Pages           int
+	ID, Name, State, Layout string
+	Pages                   int
 }
 type History struct {
 	Jobs []Job
@@ -148,6 +150,10 @@ func submit(id string, file File) error {
 func button(text, data string) Data { return Data{"text": text, "callback_data": data} }
 func keyboard(j Job, n int) string {
 	rows := [][]Data{{button("Друкувати всі", "print/"+j.ID), button("Скасувати", "cancel/"+j.ID)}}
+	if j.Layout != "" {
+		rows[0][0] = button("Друкувати", "confirm/"+j.ID+"/"+j.Layout)
+		rows = append(rows, []Data{button("Пропорції", "options/"+j.ID)})
+	}
 	var nav []Data
 	if n > 1 {
 		nav = append(nav, button("←", fmt.Sprintf("page/%s/%d", j.ID, n-1)))
@@ -162,13 +168,26 @@ func keyboard(j Job, n int) string {
 	return string(b)
 }
 func preview(id string, j Job, n int) error {
-	b, e := request("GET", fmt.Sprintf("%s/%s/%d", local, j.ID, n), id, "", nil)
+	return showPhoto(id, j, n, 0)
+}
+func showPhoto(id string, j Job, n, message int) error {
+	b, e := request("GET", fmt.Sprintf("%s/%s/%d", local, j.ID, n)+layoutQuery(j), id, "", nil)
 	if e != nil {
 		return e
 	}
 	caption := fmt.Sprintf("A4 · %d/%d · %s", n, j.Pages, j.Name)
+	if j.Layout != "" {
+		caption += "\n" + layoutTitle(j.Layout)
+	}
 	if os.Getenv("PRINT_MODE") != "live" {
 		caption = "ТЕСТ · " + caption
+	}
+	if message > 0 {
+		media, _ := json.Marshal(Data{"type": "photo", "media": "attach://photo", "caption": caption})
+		_, err := upload("https://api.telegram.org/bot"+token+"/editMessageMedia", "", "photo", "a4.jpg", b, map[string]string{"chat_id": id, "message_id": strconv.Itoa(message), "reply_markup": keyboard(j, n), "media": string(media)})
+		if err == nil {
+			return nil
+		}
 	}
 	_, e = upload("https://api.telegram.org/bot"+token+"/sendPhoto", "", "photo", "a4.jpg", b, map[string]string{"chat_id": id, "reply_markup": keyboard(j, n), "caption": caption})
 	return e
@@ -244,7 +263,15 @@ func handle(u Update) {
 			return
 		}
 		telegram("answerCallbackQuery", Data{"callback_query_id": q.ID}, nil)
-		if click(id, q.Data) != nil {
+		var err error
+		if parts := layoutAction.FindStringSubmatch(q.Data); parts != nil {
+			err = layoutClick(id, parts, q.Message.MessageID)
+		} else if strings.HasPrefix(q.Data, "options/") && layoutAction.MatchString("layout/"+strings.TrimPrefix(q.Data, "options/")+"/menu") {
+			err = telegram("editMessageReplyMarkup", Data{"chat_id": id, "message_id": q.Message.MessageID, "reply_markup": layoutMenu(strings.TrimPrefix(q.Data, "options/"))}, nil)
+		} else {
+			err = click(id, q.Data)
+		}
+		if err != nil {
 			say(id, "Дія недоступна. Перевірте /status")
 		}
 		return
@@ -269,6 +296,18 @@ func handle(u Update) {
 	if !allowed(id, m.Chat) {
 		say(id, "Для підключення надішліть шість цифр з майстра встановлення або панелі PortPrint на ПК.")
 		return
+	}
+	if m.Reply != nil && m.Text != "" && strconv.FormatInt(m.Reply.From.ID, 10) == strings.SplitN(token, ":", 2)[0] {
+		if parts := sizePrompt.FindStringSubmatch(m.Reply.Text); parts != nil {
+			message, _ := strconv.Atoi(parts[2])
+			mode := customSize(m.Text)
+			if mode == "" {
+				say(id, "Вкажіть розмір від 1×1 до 190×277 мм. Повторно натисніть «Свій розмір, мм».")
+			} else if updatePhoto(id, parts[1], mode, message) != nil {
+				say(id, "Не вдалося змінити розмір. Перевірте /status.")
+			}
+			return
+		}
 	}
 	if m.Text == "/status" {
 		h, e := history(id)
@@ -299,7 +338,19 @@ func handle(u Update) {
 		say(id, "Не вдалося підготувати перегляд. Перевірте /status, формат, розмір і доступність ПК.")
 	}
 }
+
+var startHost func(bool) error
+
 func main() {
+	if startHost != nil && len(os.Args) == 2 && (os.Args[1] == "--service" || os.Args[1] == "--check-service") {
+		if startHost(os.Args[1] == "--check-service") != nil {
+			os.Exit(1)
+		}
+		return
+	}
+	poll()
+}
+func poll() {
 	if token == "" || os.Getenv("APP_KEY") == "" {
 		panic("missing configuration")
 	}

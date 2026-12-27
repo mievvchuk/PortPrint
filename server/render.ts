@@ -1,4 +1,5 @@
-import { createCanvas, loadImage } from "@napi-rs/canvas";
+import { createCanvas } from "@napi-rs/canvas";
+import { renderPhoto } from "./photo.ts";
 import sharp from "sharp";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { width, height, fit, count, office } from "./policy.ts";
@@ -20,19 +21,14 @@ async function photo(data: Buffer, dir: string) {
   const source = sharp(data, { limitInputPixels: 50000000 });
   if (!["jpeg", "png", "webp"].includes((await source.metadata()).format ?? ""))
     throw Error("image");
-  const image = await loadImage(
-    await source
-      .rotate()
-      .resize(width, height, { fit: "inside" })
-      .png()
-      .toBuffer(),
-  );
-  const canvas = sheet(),
-    { x, y, scale } = fit(image.width, image.height);
-  canvas
-    .getContext("2d")
-    .drawImage(image, x, y, image.width * scale, image.height * scale);
-  save(canvas, dir, 1);
+  // Keep one bounded, orientation-corrected working copy without EXIF data.
+  await source
+    .rotate()
+    .resize(3200, 3200, { fit: "inside", withoutEnlargement: true })
+    .flatten({ background: "white" })
+    .png()
+    .toFile(join(dir, "photo.png"));
+  writeFileSync(join(dir, "1.jpg"), await renderPhoto(dir, "fit"));
 }
 async function pdf(data: Buffer, dir: string) {
   const base = resolve("node_modules/pdfjs-dist") + "/";
