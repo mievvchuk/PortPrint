@@ -20,3 +20,14 @@ $token = Read-Host 'Telegram bot token from BotFather' -AsSecureString
 if (!$token.Length) { throw 'Token required' }
 $users = (Read-Host 'Trusted numeric Telegram IDs separated by commas (blank for /id only)') -replace '\s',''
 if ($users -and $users -notmatch '^[1-9]\d*(,[1-9]\d*)*$') { throw 'Invalid IDs' }
+$null = New-Item -ItemType Directory -Path data -Force
+$key = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+$mode = if ($Live) { 'live' } else { 'test' }
+[pscustomobject]@{
+    Token=$token
+    Key=(ConvertTo-SecureString $key -AsPlainText -Force)
+    Users=$users
+    Node=$node
+    Mode=$mode
+    Printer=$Printer
+} | Export-Clixml -LiteralPath 'data/settings.xml'
