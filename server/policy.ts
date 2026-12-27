@@ -1,6 +1,6 @@
 export const width = 1654,
   height = 2339,
-  margin = 80;
+  margin = 79;
 export function fit(w: number, h: number) {
   if (!Number.isFinite(w + h) || Math.min(w, h) <= 0) throw Error("dimensions");
   const scale = Math.min((width - 2 * margin) / w, (height - 2 * margin) / h);
@@ -45,6 +45,7 @@ export type Job = {
   pages: number;
   created: number;
   state: State;
+  layout?: string | null;
 };
 export function change(state: State, action: string): State | null {
   if (state === "pending" && action === "print") return "queued";

@@ -1,3 +1,4 @@
+import { frame, renderPhoto } from "./photo.ts";
 import { pairing } from "./pairing.ts";
 import express from "express";
 import multer from "multer";
@@ -6,7 +7,14 @@ import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { resolve, join } from "node:path";
-import { mkdirSync, rmSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  renameSync,
+  mkdirSync,
+  rmSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
 import {
   count,
   format,
@@ -48,9 +56,9 @@ async function prepare(dir: string, name: string, bytes: Buffer) {
   );
   const files = readdirSync(dir);
   for (const f of files)
-    if (!/^\d+\.jpg$/.test(f))
+    if (f !== "photo.png" && !/^\d+\.jpg$/.test(f))
       rmSync(join(dir, f), { recursive: true, force: true });
-  return count(readdirSync(dir).length);
+  return count(readdirSync(dir).filter((f) => f.endsWith(".jpg")).length);
 }
 export function service(root: string, key: string, send = dispatch) {
   if (key.length < 24) throw Error("APP_KEY too short");
@@ -59,6 +67,14 @@ export function service(root: string, key: string, send = dispatch) {
   db.exec(
     "CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY,name TEXT,owner TEXT,pages INTEGER,created INTEGER,state TEXT)",
   );
+  if (
+    !db
+      .prepare("PRAGMA table_info(jobs)")
+      .all()
+      .some((c) => c.name === "layout")
+  )
+    db.exec("ALTER TABLE jobs ADD COLUMN layout TEXT");
+  const editing = new Set<string>();
   const list = () =>
     db
       .prepare("SELECT * FROM jobs ORDER BY rowid DESC")
@@ -91,6 +107,7 @@ export function service(root: string, key: string, send = dispatch) {
   function prune() {
     for (const j of list()) {
       if (
+        editing.has(j.id) ||
         Date.now() - j.created < 86400000 ||
         ["queued", "sending"].includes(j.state)
       )
@@ -150,14 +167,18 @@ export function service(root: string, key: string, send = dispatch) {
         pages,
         created: Date.now(),
         state: "pending",
+        layout: existsSync(join(folder(id), "photo.png")) ? "fit" : null,
       };
-      db.prepare("INSERT INTO jobs VALUES(?,?,?,?,?,?)").run(
+      db.prepare(
+        "INSERT INTO jobs(id,name,owner,pages,created,state,layout) VALUES(?,?,?,?,?,?,?)",
+      ).run(
         id,
         name,
         job.owner,
         pages,
         job.created,
         job.state,
+        job.layout ?? null,
       );
       res.status(201).json(job);
     } catch {
@@ -176,14 +197,41 @@ export function service(root: string, key: string, send = dispatch) {
   });
   app.get("/api/jobs/:id/:page", (req, res) => {
     const j: Job = res.locals.job;
+    if (req.query.layout !== undefined && req.query.layout !== j.layout)
+      return res.sendStatus(409);
     const n = pageIndex(req.params.page, j.pages);
     if (!n) return res.sendStatus(404);
     res.sendFile(join(folder(j.id), n + ".jpg"));
   });
+  app.post("/api/jobs/:id/layout/:mode", async (req, res) => {
+    const j: Job = res.locals.job;
+    const mode = req.params.mode;
+    if (!frame(mode)) return res.sendStatus(400);
+    if (!j.layout || j.state !== "pending" || editing.has(j.id))
+      return res.sendStatus(409);
+    if (j.layout === mode) return res.json(j);
+    editing.add(j.id);
+    const dir = folder(j.id),
+      tmp = join(dir, "next.jpg");
+    try {
+      const bytes = await renderPhoto(dir, mode);
+      writeFileSync(tmp, bytes);
+      renameSync(tmp, join(dir, "1.jpg"));
+      db.prepare("UPDATE jobs SET layout=? WHERE id=?").run(mode, j.id);
+      res.json({ ...j, layout: mode });
+    } finally {
+      editing.delete(j.id);
+      rmSync(tmp, { force: true });
+    }
+  });
   app.post("/api/jobs/:id/:action", (req, res) => {
     const j: Job = res.locals.job;
     const state = change(j.state, req.params.action);
-    if (!state) return res.sendStatus(409);
+    if (!state || editing.has(j.id)) return res.sendStatus(409);
+    if (state === "queued" && j.layout) {
+      if ((req.query.layout ?? "fit") !== j.layout) return res.sendStatus(409);
+      rmSync(join(folder(j.id), "photo.png"), { force: true });
+    }
     update(j.id, state);
     if (state === "cancelled")
       rmSync(folder(j.id), { recursive: true, force: true });

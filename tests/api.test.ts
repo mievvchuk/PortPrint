@@ -162,7 +162,7 @@ test("restart", () => {
   const dir = join(root, "restart");
   service(dir, key).close();
   const db = new DatabaseSync(join(dir, "history.sqlite"));
-  db.exec("INSERT INTO jobs VALUES('id','file','web',1,0,'sending')");
+  db.exec("INSERT INTO jobs VALUES('id','file','web',1,0,'sending',NULL)");
   const next = service(dir, key);
   assert.equal(db.prepare("select state from jobs").get()?.state, "unknown");
   next.close();
