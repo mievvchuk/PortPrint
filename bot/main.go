@@ -96,3 +96,10 @@ func handle(u Update){
  m:=u.Message;id:=strconv.FormatInt(m.From.ID,10)
  if m.Chat.Type=="private"&&m.Text=="/id"{say(id,id);return}
  if !allowed(id,m.Chat){return}
+ if m.Text=="/status"{
+ h,e:=history(id);if e!=nil{say(id,"Сервіс недоступний");return}
+ text:="Останні завдання"
+ if len(h.Jobs)==0{text="Завдань немає"}
+ for _,j:=range h.Jobs[:min(5,len(h.Jobs))]{text+="\n"+j.Name+" · "+map[string]string{"pending":"Очікує","queued":"У черзі","sending":"Передача","sent":"Передано Windows","unknown":"Перевірте принтер","cancelled":"Скасовано","simulated":"Тест"}[j.State]}
+ say(id,text);return
+ }
