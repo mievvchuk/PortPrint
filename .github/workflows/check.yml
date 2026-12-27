@@ -28,3 +28,10 @@ jobs:
           Get-ChildItem -Recurse -Filter *.ps1 -Exclude node_modules | Where-Object FullName -NotMatch node_modules | ForEach-Object {
             [void][scriptblock]::Create((Get-Content -Raw $_.FullName))
           }
+      - name: Build and smoke-test the Windows installer without Telegram or printing
+        shell: powershell
+        run: |
+          python installer/build.py
+          if ($LASTEXITCODE) { throw 'Installer build failed' }
+          $p = Start-Process .\PortPrint-Setup.exe -ArgumentList '--smoke' -Wait -PassThru -NoNewWindow
+          if ($p.ExitCode) { throw "Installer smoke check failed ($($p.ExitCode))" }

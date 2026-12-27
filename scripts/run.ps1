@@ -8,6 +8,7 @@ $env:APP_KEY = Unwrap-Secret $settings.Key
 $env:ALLOWED_IDS = $settings.Users
 $env:PRINT_MODE = $settings.Mode
 $env:PRINTER_NAME = $settings.Printer
+if ($settings.Office) { $env:OFFICE = $settings.Office }
 $nodeProcess = Start-Process -FilePath $settings.Node -ArgumentList 'server/main.ts' -NoNewWindow -PassThru -RedirectStandardError 'data/server.log'
 $botProcess = $null
 try {
@@ -22,7 +23,10 @@ try {
     }
     $env:BOT_TOKEN = Unwrap-Secret $settings.Token
     $botProcess = Start-Process -FilePath '.\portprint.exe' -NoNewWindow -PassThru -RedirectStandardOutput 'data/bot.log'
-    while (!$nodeProcess.HasExited -and !$botProcess.HasExited) { Start-Sleep 5 }
+    while (!$nodeProcess.HasExited -and !$botProcess.HasExited) {
+        if (Test-Path -LiteralPath "data\stop.flag") { return }
+        Start-Sleep 2
+    }
     throw 'PortPrint process stopped'
 } finally {
     if ($botProcess -and !$botProcess.HasExited) { $botProcess.Kill() }

@@ -5,3 +5,4 @@ dist/
 data/
 .idea/
 *.log
+/installer/payload.zip
