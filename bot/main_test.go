@@ -12,3 +12,7 @@ func TestMismatch(t *testing.T){
  t.Setenv("ALLOWED_IDS","23")
  if allowed("23",User{24,"private"}){t.Fatal("chat")}
 }
+func TestEdges(t *testing.T){
+ j:=Job{ID:"job",Pages:2}
+ if strings.Contains(keyboard(j,1),"←")||strings.Contains(keyboard(j,2),"→"){t.Fatal("nav")}
+}
