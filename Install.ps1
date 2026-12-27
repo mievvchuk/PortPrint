@@ -15,7 +15,7 @@ if ($LASTEXITCODE) { throw 'Build failed' }
 if (Get-Command go.exe -ErrorAction SilentlyContinue) {
     Push-Location bot
     try {
-        go.exe build -o ..\portprint.exe .
+        go.exe build -ldflags "-H windowsgui" -o ..\portprint.exe .
         if ($LASTEXITCODE) { throw 'Go build failed' }
     } finally { Pop-Location }
 }
@@ -40,8 +40,7 @@ $mode = if ($Live) { 'live' } else { 'test' }
     Mode=$mode
     Printer=$Printer
 } | Export-Clixml -LiteralPath 'data/settings.xml'
-$script = Join-Path $PSScriptRoot 'scripts\run.ps1'
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy Bypass -File "' + $script + '"') -WorkingDirectory $PSScriptRoot
+$action = New-ScheduledTaskAction -Execute (Join-Path $PSScriptRoot 'portprint.exe') -Argument '--service' -WorkingDirectory $PSScriptRoot
 $options = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([timespan]::Zero) -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 10 -RestartInterval (New-TimeSpan -Minutes 1) -MultipleInstances IgnoreNew
 $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
 if ($AtLogon) {

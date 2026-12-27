@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as tmp:
             if attempt == 3:
                 raise
             time.sleep(2 ** attempt)
-    run(['go','build','-trimpath','-ldflags=-s -w','-o',str(stage / 'portprint.exe'),'.'],
+    run(['go','build','-trimpath','-ldflags=-H windowsgui -s -w','-o',str(stage / 'portprint.exe'),'.'],
         cwd='bot', env=target)
     for folder in ['server','scripts','dist']:
         shutil.copytree(folder, stage / folder)

@@ -299,7 +299,19 @@ func handle(u Update) {
 		say(id, "Не вдалося підготувати перегляд. Перевірте /status, формат, розмір і доступність ПК.")
 	}
 }
+
+var startHost func(bool) error
+
 func main() {
+	if startHost != nil && len(os.Args) == 2 && (os.Args[1] == "--service" || os.Args[1] == "--check-service") {
+		if startHost(os.Args[1] == "--check-service") != nil {
+			os.Exit(1)
+		}
+		return
+	}
+	poll()
+}
+func poll() {
 	if token == "" || os.Getenv("APP_KEY") == "" {
 		panic("missing configuration")
 	}
